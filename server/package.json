@@ -4,9 +4,5 @@
   "private": true,
   "description": "Server Node.js tren Vercel goi AI cho CuDanDeals.vn (FR-5.1)",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
-    "zod": "^3.25.0"
-  }
+  "engines": { "node": ">=20" }
 }
