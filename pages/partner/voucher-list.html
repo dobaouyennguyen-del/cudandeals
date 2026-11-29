@@ -24,23 +24,26 @@
 
 <!-- ============ B-03 · Danh sách voucher ============
   FR-2.3 Quản lý trạng thái & danh sách voucher (bật/tắt) · FR-2.4 Giới hạn lượt
-  Trạng thái: Chờ duyệt (FR-4.2) · Đang chạy · Tạm tắt · Hết lượt · Hết hạn · Bị gỡ
+  Trạng thái: Chờ duyệt (FR-4.2) · Đang chạy · Tạm tắt · Hết lượt · Hết hạn · Bị gỡ · Từ chối
+  Dữ liệu thật: js/api-doi-tac.js (bảng voucher, hàm luot_con_lai, bat_tat_voucher)
   Mở sẵn tab: voucher-list.html?tab=pending
 ================================================== -->
 <main class="container container-cdd">
   <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
       <h1>Voucher của tôi</h1>
-      <p>Quản lý các ưu đãi dành cho cư dân Khu dân cư Sunrise.</p>
+      <p id="sub">Quản lý các ưu đãi của cửa hàng bạn.</p>
     </div>
     <a href="create-voucher.html" class="btn btn-accent px-4"><i class="bi bi-plus-lg"></i>Tạo voucher mới</a>
   </div>
 
+  <div class="note note-warning mb-4 d-none" id="choDuyet"><i class="bi bi-hourglass-split"></i><span><b>Cửa hàng đang chờ duyệt.</b> Bạn tạo được voucher sau khi Ban quản lý duyệt hồ sơ cửa hàng.</span></div>
+
   <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Tổng voucher<span class="ic ic-blue"><i class="bi bi-ticket-perforated"></i></span></div><div class="num">7</div><div class="sub">2 đang chạy</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt nhận mã<span class="ic ic-orange"><i class="bi bi-download"></i></span></div><div class="num">246</div><div class="sub">Tất cả voucher</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Đã dùng tại quầy<span class="ic ic-green"><i class="bi bi-check2-circle"></i></span></div><div class="num">150</div><div class="sub">Đã xác nhận mã</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Tỷ lệ sử dụng<span class="ic ic-amber"><i class="bi bi-percent"></i></span></div><div class="num">61%</div><div class="sub">Đã dùng / đã nhận</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Tổng voucher<span class="ic ic-blue"><i class="bi bi-ticket-perforated"></i></span></div><div class="num" id="kpiTong">—</div><div class="sub" id="kpiChay">&nbsp;</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt nhận mã<span class="ic ic-orange"><i class="bi bi-download"></i></span></div><div class="num" id="kpiNhan">—</div><div class="sub">Tất cả voucher</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Đã dùng tại quầy<span class="ic ic-green"><i class="bi bi-check2-circle"></i></span></div><div class="num" id="kpiDung">—</div><div class="sub">Đã xác nhận mã</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Tỷ lệ sử dụng<span class="ic ic-amber"><i class="bi bi-percent"></i></span></div><div class="num" id="kpiTyLe">—</div><div class="sub">Đã dùng / đã nhận</div></div></div>
   </div>
 
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
@@ -63,60 +66,103 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
+<script type="module">
+  // B-03 đọc dữ liệu thật từ Supabase qua js/api-doi-tac.js (không còn dùng mock-data.js)
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, hienNgay, anToan } from '../../js/phien.js';
+  import { layCuaHangCuaToi, layVoucherCuaToi, batTatVoucher } from '../../js/api-doi-tac.js';
+
+  const $ = (id) => document.getElementById(id);
+  // Trạng thái trong database → [nhãn tiếng Việt, màu, biểu tượng]
   const ST = {
-    pending: ['Chờ duyệt', 'tag-warning', 'bi-hourglass-split'],
-    active:  ['Đang chạy', 'tag-success', 'bi-play-circle'],
-    paused:  ['Tạm tắt', 'tag-muted', 'bi-pause-circle'],
-    soldout: ['Hết lượt', 'tag-muted', 'bi-slash-circle'],
-    expired: ['Hết hạn', 'tag-muted', 'bi-clock-history'],
-    removed: ['Bị gỡ', 'tag-danger', 'bi-x-octagon'],
+    cho_duyet: ['Chờ duyệt', 'tag-warning', 'bi-hourglass-split'],
+    dang_chay: ['Đang chạy', 'tag-success', 'bi-play-circle'],
+    tam_tat:   ['Tạm tắt', 'tag-muted', 'bi-pause-circle'],
+    het_luot:  ['Hết lượt', 'tag-muted', 'bi-slash-circle'],
+    het_han:   ['Hết hạn', 'tag-muted', 'bi-clock-history'],
+    bi_go:     ['Bị gỡ', 'tag-danger', 'bi-x-octagon'],
+    tu_choi:   ['Từ chối', 'tag-danger', 'bi-x-circle'],
   };
-  let tab = new URLSearchParams(location.search).get('tab') || 'all', q = '';
+  // Giữ được link cũ: voucher-list.html?tab=pending|active|paused|soldout|expired|removed
+  const TAB_CU = { pending: 'cho_duyet', active: 'dang_chay', paused: 'tam_tat', soldout: 'het_luot', expired: 'het_han', removed: 'bi_go', rejected: 'tu_choi' };
+  const t0 = new URLSearchParams(location.search).get('tab') || 'all';
+  let tab = TAB_CU[t0] || (ST[t0] ? t0 : 'all'), q = '', DS = [], cuaHang = null;
+
+  const phamVi = (v) => v.pham_vi === 'rieng_khu'
+    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng ${anToan((v.khu_dan_cu?.ten_khu || 'khu').replace('Khu dân cư ', 'khu '))}</span>`
+    : `<span class="tag tag-muted"><i class="bi bi-globe2"></i>Công khai</span>`;
 
   function renderTabs() {
-    const count = (s) => s === 'all' ? D.partnerVouchers.length : D.partnerVouchers.filter(v => v.status === s).length;
+    const count = (s) => s === 'all' ? DS.length : DS.filter(v => v.hien_thi === s).length;
     $('tabs').innerHTML = ['all', ...Object.keys(ST)].map(s =>
       `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${s === 'all' ? 'Tất cả' : ST[s][0]} <span class="n">${count(s)}</span></button>`).join('');
   }
+  function renderKpi() {
+    const nhan = DS.reduce((t, v) => t + v.da_nhan, 0), dung = DS.reduce((t, v) => t + v.da_dung, 0);
+    $('kpiTong').textContent = DS.length;
+    $('kpiChay').textContent = DS.filter(v => v.hien_thi === 'dang_chay').length + ' đang chạy';
+    $('kpiNhan').textContent = nhan;
+    $('kpiDung').textContent = dung;
+    $('kpiTyLe').textContent = nhan ? Math.round(dung / nhan * 100) + '%' : '—';
+  }
   function row(v) {
-    const [label, cls, icon] = ST[v.status];
-    const canToggle = v.status === 'active' || v.status === 'paused';
-    const pct = Math.round(v.received / v.max * 100);
-    return `<tr class="${['expired', 'removed', 'soldout'].includes(v.status) ? 'dim' : ''}">
-      <td><div class="d-flex align-items-center gap-3"><img class="thumb" src="${CDD.IMG}${v.img}" alt="">
-        <div><div class="vt-title">${v.title}</div>${v.note ? `<div class="small-2 text-danger"><i class="bi bi-info-circle me-1"></i>Lý do: ${v.note}</div>` : ''}</div></div></td>
-      <td>${CDD.scopeTag(v)}</td>
+    const [label, cls, icon] = ST[v.hien_thi] || [v.hien_thi, 'tag-muted', 'bi-question-circle'];
+    const canToggle = v.hien_thi === 'dang_chay' || v.hien_thi === 'tam_tat';
+    const pct = Math.min(100, Math.round(v.da_nhan / v.so_luot_toi_da * 100));
+    const anh = v.anh ? `<img class="thumb" src="${anToan(v.anh)}" alt="">`
+      : `<span class="thumb d-grid" style="place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-ticket-perforated"></i></span>`;
+    return `<tr class="${['het_han', 'bi_go', 'het_luot', 'tu_choi'].includes(v.hien_thi) ? 'dim' : ''}">
+      <td><div class="d-flex align-items-center gap-3">${anh}
+        <div><div class="vt-title">${anToan(v.tieu_de)}</div><div class="small-2 text-muted-2">${anToan(v.nganh_hang?.ten_nganh || '')} · giữ chỗ ${v.thoi_han_giu_cho_gio} giờ</div></div></div></td>
+      <td>${phamVi(v)}</td>
       <td><span class="tag ${cls}"><i class="bi ${icon}"></i>${label}</span></td>
-      <td class="text-center" style="min-width:130px"><b>${v.received}</b> / ${v.max}<div class="progress mt-1"><div class="progress-bar" style="width:${pct}%"></div></div></td>
-      <td class="text-center fw-bold text-success">${v.used}</td>
-      <td class="small-2 text-nowrap">${v.start}<br><span class="text-muted-2">→ ${v.end}</span></td>
+      <td class="text-center" style="min-width:130px"><b>${v.da_nhan}</b> / ${v.so_luot_toi_da}<div class="progress mt-1"><div class="progress-bar" style="width:${pct}%"></div></div><div class="small-2 text-muted-2">còn ${v.luot_con_lai} lượt</div></td>
+      <td class="text-center fw-bold text-success">${v.da_dung}</td>
+      <td class="small-2 text-nowrap">${hienNgay(v.ngay_bat_dau)}<br><span class="text-muted-2">→ ${hienNgay(v.ngay_ket_thuc)}</span></td>
       <td class="text-center"><div class="form-check form-switch d-inline-block m-0">
-        <input class="form-check-input" type="checkbox" role="switch" data-toggle="${v.id}" ${v.status === 'active' ? 'checked' : ''} ${canToggle ? '' : 'disabled'} aria-label="Bật/tắt voucher"></div></td>
+        <input class="form-check-input" type="checkbox" role="switch" data-toggle="${v.voucher_id}" ${v.hien_thi === 'dang_chay' ? 'checked' : ''} ${canToggle ? '' : 'disabled'} aria-label="Bật/tắt voucher"></div></td>
       <td class="text-end text-nowrap">
-        <a class="icon-btn" href="../resident/voucher-detail.html" title="Xem"><i class="bi bi-eye"></i></a>
-        <a class="icon-btn" href="create-voucher.html" title="Sửa (sẽ gửi duyệt lại)"><i class="bi bi-pencil"></i></a>
+        <a class="icon-btn" href="../resident/voucher-detail.html?id=${v.voucher_id}" title="Xem"><i class="bi bi-eye"></i></a>
         <a class="icon-btn" href="statistics.html" title="Thống kê"><i class="bi bi-bar-chart"></i></a>
       </td></tr>`;
   }
+  const thongBaoDong = (html) => `<tr><td colspan="8" class="text-center text-muted-2 py-5">${html}</td></tr>`;
   function render() {
-    renderTabs();
-    const list = D.partnerVouchers.filter(v => (tab === 'all' || v.status === tab) && v.title.toLowerCase().includes(q.toLowerCase()));
-    $('rows').innerHTML = list.map(row).join('') || `<tr><td colspan="8" class="text-center text-muted-2 py-5">Không có voucher nào.</td></tr>`;
+    renderTabs(); renderKpi();
+    const list = DS.filter(v => (tab === 'all' || v.hien_thi === tab) && v.tieu_de.toLowerCase().includes(q.toLowerCase()));
+    $('rows').innerHTML = list.map(row).join('') || thongBaoDong(DS.length ? 'Không có voucher nào khớp bộ lọc.' : 'Bạn chưa có voucher nào. Bấm <b>Tạo voucher mới</b> để bắt đầu.');
   }
+  async function taiLai() {
+    try { DS = await layVoucherCuaToi(cuaHang.cua_hang_id); render(); }
+    catch (e) { $('rows').innerHTML = thongBaoDong('<i class="bi bi-exclamation-triangle me-1"></i>' + anToan(dichLoi(e))); }
+  }
+
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.pill'); if (b) { tab = b.dataset.tab; render(); } });
   $('search').addEventListener('input', (e) => { q = e.target.value; render(); });
-  $('rows').addEventListener('change', (e) => {
+  $('rows').addEventListener('change', async (e) => {
     const id = e.target.dataset.toggle; if (!id) return;
-    const v = D.partnerVouchers.find(x => x.id === id);
-    v.status = e.target.checked ? 'active' : 'paused';
-    CDD.toast(e.target.checked ? 'Đã bật voucher — cư dân có thể nhận mã' : 'Đã tạm tắt voucher — cư dân không thấy voucher này');
-    render();
+    const bat = e.target.checked; e.target.disabled = true;
+    try {
+      await batTatVoucher(id, bat);
+      CDD.toast(bat ? 'Đã bật voucher — cư dân có thể nhận mã' : 'Đã tạm tắt voucher — cư dân không thấy voucher này');
+    } catch (err) { CDD.toast(dichLoi(err)); }
+    await taiLai();
   });
-  renderTabs(); CDD.skeletonRows($('rows'), 5, 8); setTimeout(render, 500);
+
+  // ---- Khởi động ----
+  renderTabs(); CDD.skeletonRows($('rows'), 5, 8);
+  const hoSo = await yeuCauVaiTro('doi_tac');
+  try {
+    cuaHang = await layCuaHangCuaToi();
+    if (!cuaHang) { $('rows').innerHTML = thongBaoDong('Tài khoản chưa có hồ sơ cửa hàng.'); }
+    else {
+      hienNguoiDung(cuaHang.ten_cua_hang, 'Đối tác');
+      $('sub').textContent = 'Quản lý các ưu đãi của ' + cuaHang.ten_cua_hang + '.';
+      if (cuaHang.trang_thai_duyet !== 'da_duyet') $('choDuyet').classList.remove('d-none');
+      if (new URLSearchParams(location.search).get('created') === '1') CDD.toast('Đã gửi voucher. Voucher đang ở trạng thái Chờ duyệt.');
+      await taiLai();
+    }
+  } catch (e) { $('rows').innerHTML = thongBaoDong(anToan(dichLoi(e))); }
 </script>
 </body>
 </html>

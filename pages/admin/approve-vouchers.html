@@ -28,11 +28,12 @@
 
 <!-- ============ A-04 · Duyệt / gỡ voucher ============
   FR-4.2 Admin duyệt voucher trước khi hiển thị, hoặc gỡ voucher vi phạm
-  (voucher chưa duyệt KHÔNG hiện với cư dân)
+  (voucher chưa duyệt KHÔNG hiện với cư dân) · FR-4.1 duyệt hồ sơ cửa hàng (tab "Cửa hàng chờ duyệt")
+  Dữ liệu thật: js/api-ban-quan-ly.js · Dự phòng khi demo: duyệt bằng lệnh update trong SQL Editor (xem docs/kien-truc-va-dieu-huong.html)
 ================================================== -->
 <main class="container container-cdd">
   <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <div><h1>Duyệt voucher</h1><p>Kiểm tra nội dung voucher đối tác gửi lên trước khi hiển thị cho cư dân.</p></div>
+    <div><h1>Duyệt voucher và cửa hàng</h1><p>Kiểm tra voucher và hồ sơ cửa hàng đối tác gửi lên trước khi hiển thị cho cư dân.</p></div>
     <span class="tag tag-warning py-2 px-3" id="pendingBadge"></span>
   </div>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
@@ -40,72 +41,124 @@
     <div class="search-sm"><i class="bi bi-search"></i><input id="search" class="form-control" placeholder="Tìm theo cửa hàng, voucher..." aria-label="Tìm voucher"></div>
   </div>
   <div id="list"></div>
-  <p class="small-2 text-muted-2 mt-3"><i class="bi bi-shield-lock me-1"></i>Mọi quyết định duyệt / từ chối / gỡ đều được gửi thông báo đến đối tác.</p>
+  <p class="small-2 text-muted-2 mt-3"><i class="bi bi-shield-lock me-1"></i>Voucher chỉ hiện với cư dân sau khi được duyệt. Đối tác xem kết quả duyệt ở trang Voucher của tôi.</p>
 </main>
 <div id="cdd-footer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  const ST = { pending: ['Chờ duyệt', 'tag-warning'], approved: ['Đang hiển thị', 'tag-success'], rejected: ['Đã từ chối', 'tag-danger'], removed: ['Đã gỡ', 'tag-danger'] };
-  let tab = 'pending', q = '';
+<script type="module">
+  // A-04 đọc và duyệt dữ liệu thật qua js/api-ban-quan-ly.js (FR-4.1, FR-4.2)
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, hienNgay, anToan } from '../../js/phien.js';
+  import { layVoucherDeDuyet, doiTrangThaiVoucher, layCuaHangChoDuyet, doiTrangThaiCuaHang } from '../../js/api-ban-quan-ly.js';
+
+  const $ = (id) => document.getElementById(id);
+  // Tab → [nhãn, màu]. Bốn tab đầu là trạng thái của voucher; tab cuối là cửa hàng chờ duyệt.
+  const ST = { cho_duyet: ['Chờ duyệt', 'tag-warning'], dang_chay: ['Đang hiển thị', 'tag-success'], tu_choi: ['Đã từ chối', 'tag-danger'], bi_go: ['Đã gỡ', 'tag-danger'] };
+  const LOP = { cho_duyet: 'pending', dang_chay: 'approved', tu_choi: 'rejected', bi_go: 'removed' };
+  const LOAI = { giam_phan_tram: 'Giảm %', giam_tien: 'Giảm tiền', tang_mon: 'Tặng món', dong_gia: 'Đồng giá' };
+  let tab = 'cho_duyet', q = '', VC = [], CH = [];
+
+  const mucUuDai = (v) => v.loai_uu_dai === 'giam_phan_tram' ? v.gia_tri + '%'
+    : v.gia_tri != null ? Number(v.gia_tri).toLocaleString('vi-VN') + 'đ' : '—';
+  const luc = (iso) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+
   function card(v, i) {
-    const open = i === 0 && v.status === 'pending';
+    const open = i === 0 && v.trang_thai === 'cho_duyet';
+    const shopOk = v.cua_hang?.trang_thai_duyet === 'da_duyet';
+    const hanOk = v.ngay_bat_dau && v.ngay_ket_thuc && v.ngay_ket_thuc >= v.ngay_bat_dau;
+    const check = (ok, text) => `<li><i class="bi ${ok ? 'bi-check-circle-fill text-success' : 'bi-exclamation-circle-fill text-danger'} me-1"></i>${text}</li>`;
     let actions = '';
-    if (v.status === 'pending') actions = `<button class="btn btn-light text-danger px-3" data-act="reject" data-id="${v.id}"><i class="bi bi-x-lg"></i>Từ chối</button>
-      <button class="btn btn-success px-4" data-act="approve" data-id="${v.id}"><i class="bi bi-check-lg"></i>Duyệt & hiển thị</button>`;
-    if (v.status === 'approved') actions = `<button class="btn btn-light text-danger px-3" data-act="remove" data-id="${v.id}"><i class="bi bi-slash-circle"></i>Gỡ voucher</button>`;
-    return `<div class="rv ${v.status}">
-      <div class="rv-head" data-bs-toggle="collapse" data-bs-target="#b-${v.id}" aria-expanded="${open}">
-        <img src="${CDD.IMG}${v.img}" alt="">
-        <div class="flex-fill"><div class="fw-bold">${v.title}</div>
-          <div class="small-2 text-muted-2">${v.shop} · ${v.cat} · Gửi lúc ${v.sent}</div></div>
-        <div class="d-none d-md-flex gap-2">${CDD.scopeTag(v)}<span class="tag ${ST[v.status][1]}">${ST[v.status][0]}</span></div>
+    if (v.trang_thai === 'cho_duyet') actions = `<button class="btn btn-light text-danger px-3" data-act="reject" data-id="${v.voucher_id}"><i class="bi bi-x-lg"></i>Từ chối</button>
+      <button class="btn btn-success px-4" data-act="approve" data-id="${v.voucher_id}"><i class="bi bi-check-lg"></i>Duyệt & hiển thị</button>`;
+    if (v.trang_thai === 'dang_chay') actions = `<button class="btn btn-light text-danger px-3" data-act="remove" data-id="${v.voucher_id}"><i class="bi bi-slash-circle"></i>Gỡ voucher</button>`;
+    const anh = v.anh ? `<img src="${anToan(v.anh)}" alt="">` : `<span class="d-grid rounded-3" style="width:64px;height:48px;place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-ticket-perforated"></i></span>`;
+    return `<div class="rv ${LOP[v.trang_thai] || ''}">
+      <div class="rv-head" data-bs-toggle="collapse" data-bs-target="#b-${v.voucher_id}" aria-expanded="${open}">
+        ${anh}
+        <div class="flex-fill"><div class="fw-bold">${anToan(v.tieu_de)}</div>
+          <div class="small-2 text-muted-2">${anToan(v.cua_hang?.ten_cua_hang || '')} · ${anToan(v.nganh_hang?.ten_nganh || '')} · Gửi lúc ${luc(v.ngay_tao)}</div></div>
+        <div class="d-none d-md-flex gap-2"><span class="tag ${v.pham_vi === 'rieng_khu' ? 'tag-primary' : 'tag-muted'}">${v.pham_vi === 'rieng_khu' ? 'Riêng khu' : 'Công khai'}</span><span class="tag ${ST[v.trang_thai][1]}">${ST[v.trang_thai][0]}</span></div>
         <i class="bi bi-chevron-down chev text-muted-2"></i>
       </div>
-      <div class="collapse ${open ? 'show' : ''}" id="b-${v.id}"><div class="rv-body">
+      <div class="collapse ${open ? 'show' : ''}" id="b-${v.voucher_id}"><div class="rv-body">
         <div class="facts mb-3">
-          <div><span>Loại ưu đãi</span>${v.type}</div><div><span>Mức ưu đãi</span>${v.value}</div>
-          <div><span>Thời gian</span>${v.start} – ${v.end}</div><div><span>Số lượt tối đa</span>${v.max}</div>
-          <div><span>Phạm vi</span>${v.scope === 'area' ? 'Riêng khu Sunrise' : 'Công khai'}</div>
+          <div><span>Loại ưu đãi</span>${LOAI[v.loai_uu_dai] || '—'}</div><div><span>Mức ưu đãi</span>${mucUuDai(v)}</div>
+          <div><span>Thời gian</span>${hienNgay(v.ngay_bat_dau)} – ${hienNgay(v.ngay_ket_thuc)}</div><div><span>Số lượt tối đa</span>${v.so_luot_toi_da}</div>
+          <div><span>Thời hạn giữ chỗ</span>${v.thoi_han_giu_cho_gio} giờ</div>
+          <div><span>Phạm vi</span>${v.pham_vi === 'rieng_khu' ? 'Riêng ' + anToan(v.khu_dan_cu?.ten_khu || 'khu') : 'Công khai'}</div>
         </div>
         <div class="row g-3 mb-3">
-          <div class="col-md-7"><div class="small-2 fw-bold text-muted-2 mb-1">ĐIỀU KIỆN</div><div>${v.conditions}</div>
-            ${v.ai ? '<div class="small-2 text-primary mt-2"><i class="bi bi-stars me-1"></i>Đối tác tạo với AI hỗ trợ và đã tự kiểm tra lại.</div>' : ''}
-            ${v.reason ? `<div class="note note-warning mt-2"><i class="bi bi-info-circle"></i><span><b>Lý do:</b> ${v.reason}</span></div>` : ''}</div>
+          <div class="col-md-7"><div class="small-2 fw-bold text-muted-2 mb-1">MÔ TẢ</div><div class="mb-2">${anToan(v.mo_ta || '—')}</div>
+            <div class="small-2 fw-bold text-muted-2 mb-1">ĐIỀU KIỆN</div><div>${anToan(v.dieu_kien || '—')}</div>
+            ${v.tao_bang_ai ? '<div class="small-2 text-primary mt-2"><i class="bi bi-stars me-1"></i>Đối tác tạo với AI hỗ trợ và đã tự kiểm tra lại.</div>' : ''}</div>
           <div class="col-md-5"><div class="small-2 fw-bold text-muted-2 mb-1">CHECKLIST KIỂM DUYỆT</div>
-            <ul class="checklist"><li><i class="bi bi-check-circle-fill text-success me-1"></i>Đối tác đã được duyệt hồ sơ</li>
-            <li><i class="bi bi-check-circle-fill text-success me-1"></i>Thời gian & số lượt hợp lệ</li>
-            <li><i class="bi bi-circle text-muted-2 me-1"></i>Mức ưu đãi đúng thực tế</li></ul></div>
+            <ul class="checklist">${check(shopOk, 'Đối tác đã được duyệt hồ sơ')}${check(hanOk, 'Thời gian & số lượt hợp lệ')}
+            <li><i class="bi bi-circle text-muted-2 me-1"></i>Mức ưu đãi đúng thực tế (tự kiểm tra)</li></ul></div>
         </div>
         <div class="d-flex flex-wrap justify-content-end gap-2">${actions}</div>
       </div></div>
     </div>`;
   }
-  function render() {
-    const n = (s) => D.reviewVouchers.filter(v => v.status === s).length;
-    $('tabs').innerHTML = Object.keys(ST).map(s => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${ST[s][0]} <span class="n">${n(s)}</span></button>`).join('');
-    $('pendingBadge').innerHTML = `<i class="bi bi-hourglass-split"></i>${n('pending')} voucher chờ duyệt`;
-    const list = D.reviewVouchers.filter(v => v.status === tab && (v.title + v.shop).toLowerCase().includes(q.toLowerCase()));
-    $('list').innerHTML = list.map(card).join('') || '<div class="cdd-card text-center text-muted-2 py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>Không có voucher nào.</div>';
+  function shopCard(c) {
+    return `<div class="rv pending"><div class="rv-body" style="border-top:0">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <div><div class="fw-bold">${anToan(c.ten_cua_hang)}</div><div class="small-2 text-muted-2">${anToan(c.nganh_hang?.ten_nganh || '')} · Đăng ký ${luc(c.ngay_dang_ky)}</div></div>
+        <span class="tag tag-warning align-self-start">Chờ duyệt</span></div>
+      <div class="facts mb-3">
+        <div><span>Địa chỉ</span>${anToan(c.dia_chi || '—')}</div><div><span>Hotline</span>${anToan(c.hotline || '—')}</div>
+        <div><span>Người đại diện</span>${anToan(c.ten_nguoi_dai_dien || '—')}</div><div><span>SĐT người đại diện</span>${anToan(c.sdt_nguoi_dai_dien || '—')}</div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <button class="btn btn-light text-danger px-3" data-act="shop-reject" data-id="${c.cua_hang_id}"><i class="bi bi-x-lg"></i>Từ chối</button>
+        <button class="btn btn-success px-4" data-act="shop-approve" data-id="${c.cua_hang_id}"><i class="bi bi-check-lg"></i>Duyệt cửa hàng</button>
+      </div></div></div>`;
   }
+  const trong = (text) => `<div class="cdd-card text-center text-muted-2 py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>${text}</div>`;
+  function render() {
+    const n = (s) => VC.filter(v => v.trang_thai === s).length;
+    $('tabs').innerHTML = Object.keys(ST).map(s => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${ST[s][0]} <span class="n">${n(s)}</span></button>`).join('')
+      + `<button class="pill ${tab === 'cua_hang' ? 'active' : ''}" data-tab="cua_hang"><i class="bi bi-shop me-1"></i>Cửa hàng chờ duyệt <span class="n">${CH.length}</span></button>`;
+    $('pendingBadge').innerHTML = `<i class="bi bi-hourglass-split"></i>${n('cho_duyet')} voucher · ${CH.length} cửa hàng chờ duyệt`;
+    const k = q.toLowerCase();
+    if (tab === 'cua_hang') {
+      $('list').innerHTML = CH.filter(c => c.ten_cua_hang.toLowerCase().includes(k)).map(shopCard).join('') || trong('Không có cửa hàng nào chờ duyệt.');
+    } else {
+      $('list').innerHTML = VC.filter(v => v.trang_thai === tab && (v.tieu_de + (v.cua_hang?.ten_cua_hang || '')).toLowerCase().includes(k)).map(card).join('') || trong('Không có voucher nào.');
+    }
+  }
+  async function taiLai() {
+    try { [VC, CH] = await Promise.all([layVoucherDeDuyet(), layCuaHangChoDuyet()]); render(); }
+    catch (e) { $('list').innerHTML = trong('<i class="bi bi-exclamation-triangle me-1"></i>' + anToan(dichLoi(e))); }
+  }
+
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.pill'); if (b) { tab = b.dataset.tab; render(); } });
   $('search').addEventListener('input', (e) => { q = e.target.value; render(); });
   $('list').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
-    const v = D.reviewVouchers.find(x => x.id === b.dataset.id);
+    const act = b.dataset.act, id = b.dataset.id;
+    const v = VC.find(x => x.voucher_id === id), c = CH.find(x => x.cua_hang_id === id);
     const cfg = {
-      approve: { title: 'Duyệt voucher này?', message: `“${v.title}” sẽ hiển thị ngay cho cư dân.`, okText: 'Duyệt & hiển thị', okClass: 'btn-success', icon: 'bi-check-lg', tone: 'success', next: 'approved', msg: 'Đã duyệt voucher' },
-      reject:  { title: 'Từ chối voucher', message: `Đối tác <b>${v.shop}</b> sẽ nhận thông báo kèm lý do.`, okText: 'Từ chối', okClass: 'btn-danger', reasonLabel: 'Lý do từ chối', requireReason: true, icon: 'bi-x-lg', tone: 'danger', next: 'rejected', msg: 'Đã từ chối voucher' },
-      remove:  { title: 'Gỡ voucher đang hiển thị', message: 'Voucher sẽ bị ẩn ngay với cư dân. Mã đã nhận không dùng được nữa.', okText: 'Gỡ voucher', okClass: 'btn-danger', reasonLabel: 'Lý do gỡ (vi phạm)', requireReason: true, icon: 'bi-slash-circle', tone: 'danger', next: 'removed', msg: 'Đã gỡ voucher' },
-    }[b.dataset.act];
+      approve: { title: 'Duyệt voucher này?', message: `“${anToan(v?.tieu_de)}” sẽ hiển thị ngay cho cư dân.`, okText: 'Duyệt & hiển thị', okClass: 'btn-success', icon: 'bi-check-lg', tone: 'success', msg: 'Đã duyệt voucher', run: () => doiTrangThaiVoucher(id, 'dang_chay') },
+      reject:  { title: 'Từ chối voucher này?', message: `Voucher của <b>${anToan(v?.cua_hang?.ten_cua_hang)}</b> sẽ chuyển sang trạng thái Từ chối và không hiện với cư dân.`, okText: 'Từ chối', okClass: 'btn-danger', icon: 'bi-x-lg', tone: 'danger', msg: 'Đã từ chối voucher', run: () => doiTrangThaiVoucher(id, 'tu_choi') },
+      remove:  { title: 'Gỡ voucher đang hiển thị?', message: 'Voucher sẽ bị ẩn ngay với cư dân và cư dân không nhận thêm mã được nữa.', okText: 'Gỡ voucher', okClass: 'btn-danger', icon: 'bi-slash-circle', tone: 'danger', msg: 'Đã gỡ voucher', run: () => doiTrangThaiVoucher(id, 'bi_go') },
+      'shop-approve': { title: 'Duyệt cửa hàng này?', message: `<b>${anToan(c?.ten_cua_hang)}</b> sẽ tạo được voucher và xác nhận mã.`, okText: 'Duyệt cửa hàng', okClass: 'btn-success', icon: 'bi-check-lg', tone: 'success', msg: 'Đã duyệt cửa hàng', run: () => doiTrangThaiCuaHang(id, 'da_duyet') },
+      'shop-reject':  { title: 'Từ chối cửa hàng', message: `Hồ sơ <b>${anToan(c?.ten_cua_hang)}</b> sẽ bị từ chối. Lý do được lưu để đối tác xem.`, okText: 'Từ chối', okClass: 'btn-danger', reasonLabel: 'Lý do từ chối', requireReason: true, icon: 'bi-x-lg', tone: 'danger', msg: 'Đã từ chối cửa hàng', run: (lyDo) => doiTrangThaiCuaHang(id, 'tu_choi', lyDo) },
+    }[act];
     const r = await CDD.confirm(cfg);
-    if (r.ok) { v.status = cfg.next; if (r.reason) v.reason = r.reason; CDD.toast(cfg.msg); render(); }
+    if (!r.ok) return;
+    try { await cfg.run(r.reason); CDD.toast(cfg.msg); }
+    catch (err) { CDD.toast(dichLoi(err)); }
+    await taiLai();                                      // sau khi cập nhật: tải lại danh sách
   });
-  render();
+
+  // ---- Khởi động: chỉ Ban quản lý vào được; cư dân và đối tác bị đưa về trang của mình ----
+  $('list').innerHTML = trong('Đang tải...');
+  const hoSo = await yeuCauVaiTro('ban_quan_ly');
+  hienNguoiDung(hoSo.ho_ten || 'Ban quản lý', 'Ban quản lý');
+  if (new URLSearchParams(location.search).get('tab') === 'shops') tab = 'cua_hang';
+  await taiLai();
 </script>
 </body>
 </html>

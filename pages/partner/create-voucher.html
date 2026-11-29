@@ -39,6 +39,8 @@
     <p>Dán mô tả ưu đãi để AI điền sẵn, hoặc tự nhập thông tin bên dưới.</p>
   </div>
 
+  <div class="note note-warning mb-4 d-none" id="storeNote"><i class="bi bi-hourglass-split"></i><span id="storeNoteText"></span></div>
+
   <div class="row g-4">
     <!-- ===== Cột trái: form ===== -->
     <div class="col-lg-8">
@@ -48,7 +50,7 @@
         <h2><i class="bi bi-stars text-primary"></i>Dán mô tả ưu đãi để AI điền sẵn form</h2>
         <p class="text-muted-2 mb-3 small-2">Ví dụ: nội dung tờ rơi, bài đăng Facebook… AI sẽ tách tên voucher, mức giảm, hạn dùng và điều kiện.</p>
         <label for="aiInput" class="form-label">Mô tả ưu đãi</label>
-        <textarea id="aiInput" class="form-control" rows="3" placeholder="Dán nội dung tờ rơi hoặc mô tả ưu đãi...">Giảm 30% toàn bộ đồ uống từ 14h–17h hằng ngày cho cư dân Sunrise, áp dụng từ 01/05 đến 31/05/2026, hóa đơn từ 50.000đ, tối đa 150 lượt.</textarea>
+        <textarea id="aiInput" class="form-control" rows="3" placeholder="VD: Giảm 30% toàn bộ đồ uống từ 14h–17h hằng ngày, áp dụng từ 01/12 đến 31/12/2026, hóa đơn từ 50.000đ, tối đa 150 lượt."></textarea>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
           <span class="small-2 text-muted-2"><i class="bi bi-info-circle me-1"></i>AI chỉ gợi ý — bạn hãy kiểm tra và chỉnh sửa trước khi gửi duyệt.</span>
           <button type="button" id="aiBtn" class="btn btn-primary px-4"><i class="bi bi-magic"></i>Tự động điền form</button>
@@ -78,10 +80,7 @@
             <div class="col-md-6">
               <label for="category" class="form-label">Ngành hàng <span class="req">*</span></label>
               <select id="category" class="form-select" required>
-                <option value="">Chọn ngành hàng</option>
-                <option selected>Cà phê & Đồ uống</option>
-                <option>Ẩm thực</option><option>Spa & Làm đẹp</option><option>Thể thao & Gym</option>
-                <option>Giáo dục</option><option>Sửa chữa</option><option>Siêu thị</option>
+                <option value="">Chọn ngành hàng</option><!-- nạp từ bảng nganh_hang -->
               </select>
             </div>
             <div class="col-md-6">
@@ -104,7 +103,7 @@
               <input type="file" accept="image/png,image/jpeg" hidden>
               <i class="bi bi-cloud-arrow-up fs-2 d-block mb-1"></i>
               <span class="fw-semibold">Kéo thả hoặc bấm để tải ảnh</span>
-              <span class="d-block small-2 mt-1">PNG, JPG tối đa 5MB · nên nén ảnh trước khi tải</span>
+              <span class="d-block small-2 mt-1">PNG, JPG tối đa 5MB · ảnh chưa được lưu ở bản này (làm ở mốc sau)</span>
             </label>
           </div>
         </section>
@@ -122,8 +121,8 @@
               <input id="end" class="form-control" placeholder="dd/mm/yyyy" required>
             </div>
             <div class="col-md-4">
-              <label for="maxUse" class="form-label">Số lượt dùng tối đa</label>
-              <input id="maxUse" type="number" class="form-control" placeholder="Không giới hạn">
+              <label for="maxUse" class="form-label">Số lượt dùng tối đa <span class="req">*</span></label>
+              <input id="maxUse" type="number" class="form-control" min="1" step="1" placeholder="VD: 100" required>
               <div class="form-text">Hết lượt, voucher tự chuyển “Hết lượt”.</div>
             </div>
             <div class="col-md-4">
@@ -146,22 +145,20 @@
           <div class="section-title">Phạm vi áp dụng <span class="req text-danger">*</span></div>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="choice"><input type="radio" name="scope" value="public">
+              <label class="choice"><input type="radio" name="scope" value="public" checked>
                 <span class="box"><span class="t"><i class="bi bi-globe2 me-2"></i>Công khai</span><span class="d d-block">Mọi cư dân trên CuDanDeals đều thấy và nhận được mã.</span></span>
               </label>
             </div>
             <div class="col-md-6">
-              <label class="choice"><input type="radio" name="scope" value="area" checked>
+              <label class="choice"><input type="radio" name="scope" value="area">
                 <span class="box"><span class="t"><i class="bi bi-buildings me-2"></i>Riêng khu dân cư</span><span class="d d-block">Chỉ cư dân của khu được chọn mới thấy voucher này.</span></span>
               </label>
             </div>
           </div>
-          <div class="area-select show mt-3" id="areaWrap">
+          <div class="area-select mt-3" id="areaWrap">
             <label for="area" class="form-label">Khu dân cư áp dụng <span class="req">*</span></label>
             <select id="area" class="form-select">
-              <option selected>Khu dân cư Sunrise</option>
-              <option>Khu dân cư Green Park</option>
-              <option>Khu dân cư Riverside</option>
+              <option value="">Chọn khu dân cư</option><!-- nạp từ bảng khu_dan_cu -->
             </select>
           </div>
         </section>
@@ -169,7 +166,7 @@
         <div class="d-flex flex-wrap justify-content-end align-items-center gap-3 mt-4">
           <span class="small-2 text-muted-2 me-auto"><i class="bi bi-shield-check me-1"></i>Voucher chỉ hiển thị với cư dân sau khi Ban quản lý duyệt.</span>
           <a href="voucher-list.html" class="btn btn-light px-4">Hủy</a>
-          <button type="submit" class="btn btn-accent px-4"><i class="bi bi-send"></i>Gửi duyệt</button>
+          <button type="submit" id="submitBtn" class="btn btn-accent px-4"><i class="bi bi-send"></i>Gửi duyệt</button>
         </div>
       </form>
     </div>
@@ -182,11 +179,11 @@
           <div class="vc-img"><span class="disc" id="pvDisc">GIẢM 30%</span><i class="bi bi-cup-hot"></i></div>
           <div class="vc-body">
             <div class="d-flex justify-content-between align-items-center">
-              <span class="vc-shop">Sunrise Coffee & Tea</span>
-              <span class="tag tag-primary" id="pvScope">Riêng khu Sunrise</span>
+              <span class="vc-shop" id="pvShop">Cửa hàng của bạn</span>
+              <span class="tag tag-muted" id="pvScope">Công khai</span>
             </div>
             <div class="vc-title" id="pvTitle">Tên voucher sẽ hiện ở đây</div>
-            <div class="small-2 text-muted-2"><i class="bi bi-geo-alt me-1"></i>Shophouse S2, Khu dân cư Sunrise</div>
+            <div class="small-2 text-muted-2"><i class="bi bi-geo-alt me-1"></i><span id="pvAddr"></span></div>
             <div class="small-2 text-muted-2 mt-1"><i class="bi bi-clock me-1"></i>HSD: <span id="pvEnd">--/--/----</span></div>
             <div class="small-2 text-muted-2"><i class="bi bi-hourglass-split me-1"></i>Giữ chỗ: <span id="pvHold">48</span> giờ</div>
             <div class="d-flex gap-2 mt-3">
@@ -205,51 +202,148 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script>
-  // ---- Demo giao diện ----
-  // Bản thật: gọi Firebase Cloud Function (giấu API key AI) — KHÔNG gọi API AI trực tiếp từ trình duyệt (NFR-4).
+<script src="../../js/components.js"></script>
+<script type="module">
+  // B-04 lưu voucher thật vào Supabase qua js/api-doi-tac.js.
+  // AI (FR-5.1): gọi server Node.js trên Vercel; khóa API không nằm ở trình duyệt (NFR-4).
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, doiNgay, anToan } from '../../js/phien.js';
+  import { layCuaHangCuaToi, layKhuDanCu, layNganhHang, taoVoucher, goiYVoucherBangAI } from '../../js/api-doi-tac.js';
+
   const $ = (id) => document.getElementById(id);
   const UNITS = { percent: '%', fixed: 'đ', gift: 'món' };
+  // Loại ưu đãi trên giao diện → giá trị cột loai_uu_dai trong database (và ngược lại cho kết quả AI)
+  const LOAI = { percent: 'giam_phan_tram', fixed: 'giam_tien', gift: 'tang_mon' };
+  const LOAI_NGUOC = { giam_phan_tram: 'percent', giam_tien: 'fixed', tang_mon: 'gift' };
+  let cuaHang = null, dungAI = false;
+
+  const loai = () => document.querySelector('input[name=type]:checked').value;
+  const riengKhu = () => document.querySelector('input[name=scope]:checked').value === 'area';
 
   function updatePreview() {
-    const type = document.querySelector('input[name=type]:checked').value;
-    const v = $('value').value;
+    const type = loai(), v = $('value').value;
     $('unit').textContent = UNITS[type];
+    $('value').disabled = type === 'gift';                    // tặng món: không cần mức giảm
     $('pvTitle').textContent = $('title').value || 'Tên voucher sẽ hiện ở đây';
-    $('pvDisc').textContent = type === 'gift' ? 'TẶNG MÓN' : v ? `GIẢM ${v}${type === 'percent' ? '%' : 'K'}` : 'GIẢM ?';
+    $('pvDisc').textContent = type === 'gift' ? 'TẶNG MÓN' : v ? (type === 'percent' ? `GIẢM ${v}%` : `GIẢM ${Number(v).toLocaleString('vi-VN')}đ`) : 'GIẢM ?';
     $('pvEnd').textContent = $('end').value || '--/--/----';
     $('pvHold').textContent = $('holdHours').value || '--';
-    const area = document.querySelector('input[name=scope]:checked').value === 'area';
-    $('areaWrap').classList.toggle('show', area);
-    $('pvScope').textContent = area ? 'Riêng khu ' + $('area').value.replace('Khu dân cư ', '') : 'Công khai';
-    $('pvScope').className = 'tag ' + (area ? 'tag-primary' : 'tag-muted');
+    $('areaWrap').classList.toggle('show', riengKhu());
+    const tenKhu = $('area').selectedOptions[0]?.textContent || '';
+    $('pvScope').textContent = riengKhu() ? 'Riêng ' + tenKhu.replace('Khu dân cư ', 'khu ') : 'Công khai';
+    $('pvScope').className = 'tag ' + (riengKhu() ? 'tag-primary' : 'tag-muted');
   }
-  document.querySelectorAll('input, select, textarea').forEach(el => el.addEventListener('input', updatePreview));
+  document.querySelectorAll('input, select, textarea').forEach(el => el.addEventListener('input', () => { el.classList.remove('is-invalid'); updatePreview(); }));
 
-  $('aiBtn').addEventListener('click', () => {
+  // ---- AI điền sẵn form (FR-5.1) ----
+  const AI_NHAN = '<i class="bi bi-magic"></i>Tự động điền form';
+  $('aiBtn').addEventListener('click', async () => {
+    const moTa = $('aiInput').value.trim();
+    if (!moTa) { CDD.toast('Hãy dán mô tả ưu đãi trước.'); $('aiInput').focus(); return; }
     const btn = $('aiBtn');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>AI đang phân tích...';
-    setTimeout(() => {   // giả lập kết quả trả về từ Cloud Function
-      const r = { title: 'Giảm 30% đồ uống khung giờ 14h–17h', value: 30, start: '01/05/2026', end: '31/05/2026', maxUse: 150,
-        desc: 'Giảm 30% toàn bộ đồ uống từ 14h đến 17h hằng ngày dành cho cư dân.',
-        conditions: 'Áp dụng hóa đơn từ 50.000đ · Khung giờ 14h–17h hằng ngày · Mỗi cư dân 1 mã/ngày' };
-      Object.entries(r).forEach(([k, v]) => { $(k).value = v; $(k).classList.add('ai-filled'); });
-      document.querySelector('input[name=type][value=percent]').checked = true;
+    try {
+      const r = await goiYVoucherBangAI(moTa);
+      const dien = (id, giaTri) => { if (giaTri !== null && giaTri !== undefined && giaTri !== '') { $(id).value = giaTri; $(id).classList.add('ai-filled'); } };
+      if (LOAI_NGUOC[r.loai_uu_dai]) document.querySelector(`input[name=type][value=${LOAI_NGUOC[r.loai_uu_dai]}]`).checked = true;
+      dien('title', r.tieu_de); dien('value', r.gia_tri); dien('start', r.ngay_bat_dau); dien('end', r.ngay_ket_thuc);
+      dien('maxUse', r.so_luot_toi_da); dien('desc', r.mo_ta); dien('conditions', r.dieu_kien);
       document.querySelectorAll('[data-ai]').forEach(t => t.classList.remove('d-none'));
-      btn.disabled = false;
+      dungAI = true;
       btn.innerHTML = '<i class="bi bi-check2-circle"></i>Đã điền — kiểm tra lại nhé';
       updatePreview();
-    }, 900);
+    } catch (e) {
+      // AI lỗi hoặc chưa bật: đối tác vẫn nhập tay bình thường
+      CDD.toast(e.message === 'AI_CHUA_BAT' ? 'Chức năng AI chưa được bật. Bạn hãy nhập thông tin bằng tay.' : dichLoi(e) + ' Bạn vẫn có thể nhập tay.');
+      btn.innerHTML = AI_NHAN;
+    }
+    btn.disabled = false;
   });
 
-  $('voucherForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    // BR-4: thời hạn giữ chỗ do đối tác đặt, số nguyên từ 6 đến 72 giờ (database cũng kiểm tra lại bằng ràng buộc check)
+  // ---- Gửi duyệt ----
+  function baoLoi(id, msg) {
+    const el = $(id); el.classList.add('is-invalid');
+    let fb = el.parentElement.querySelector('.invalid-feedback') || el.parentElement.parentElement.querySelector('.invalid-feedback');
+    if (!fb) { fb = document.createElement('div'); fb.className = 'invalid-feedback d-block'; (el.closest('.input-group') || el).insertAdjacentElement('afterend', fb); }
+    fb.textContent = msg; fb.classList.add('d-block');
+    return false;
+  }
+  function kiemTra() {
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    document.querySelectorAll('.invalid-feedback.d-block').forEach(el => el.classList.remove('d-block'));
+    let ok = true; const type = loai();
+    if (!$('title').value.trim()) ok = baoLoi('title', 'Nhập tên voucher.');
+    if (!$('category').value) ok = baoLoi('category', 'Chọn ngành hàng.');
+    const gt = Number($('value').value);
+    if (type !== 'gift') {
+      if (!$('value').value || !(gt > 0)) ok = baoLoi('value', 'Nhập mức giảm lớn hơn 0.');
+      else if (type === 'percent' && gt > 100) ok = baoLoi('value', 'Mức giảm theo % không vượt quá 100.');
+    }
+    const bd = doiNgay($('start').value), kt = doiNgay($('end').value);
+    if (!bd) ok = baoLoi('start', 'Nhập ngày dạng ngày/tháng/năm, ví dụ 01/11/2026.');
+    if (!kt) ok = baoLoi('end', 'Nhập ngày dạng ngày/tháng/năm, ví dụ 30/11/2026.');
+    if (bd && kt && kt < bd) ok = baoLoi('end', 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+    const luot = Number($('maxUse').value);
+    if (!Number.isInteger(luot) || luot <= 0) ok = baoLoi('maxUse', 'Nhập số lượt là số nguyên lớn hơn 0.');
+    // BR-4: thời hạn giữ chỗ do đối tác đặt, số nguyên từ 6 đến 72 giờ (database kiểm tra lại bằng ràng buộc check)
     const hold = Number($('holdHours').value);
-    if (!Number.isInteger(hold) || hold < 6 || hold > 72) { $('holdHours').classList.add('is-invalid'); $('holdHours').focus(); return; }
-    $('holdHours').classList.remove('is-invalid');
-    alert('Demo: voucher đã gửi, trạng thái "Chờ duyệt".'); });
+    if (!Number.isInteger(hold) || hold < 6 || hold > 72) ok = baoLoi('holdHours', 'Nhập số nguyên từ 6 đến 72.');
+    if (riengKhu() && !$('area').value) ok = baoLoi('area', 'Chọn khu dân cư áp dụng.');   // BR-12
+    if (!ok) { document.querySelector('.is-invalid')?.focus(); return null; }
+    return {
+      cua_hang_id: cuaHang.cua_hang_id,
+      tieu_de: $('title').value.trim(),
+      loai_uu_dai: LOAI[type],
+      gia_tri: type === 'gift' ? null : gt,
+      nganh_hang_id: $('category').value,                     // BR-11: có thể khác ngành của cửa hàng
+      mo_ta: $('desc').value.trim() || null,
+      dieu_kien: $('conditions').value.trim() || null,
+      ngay_bat_dau: bd, ngay_ket_thuc: kt,
+      so_luot_toi_da: luot,
+      thoi_han_giu_cho_gio: hold,
+      pham_vi: riengKhu() ? 'rieng_khu' : 'cong_khai',
+      khu_dan_cu_id: riengKhu() ? $('area').value : null,
+      dia_chi_chi_nhanh: cuaHang.dia_chi || null,
+      tao_bang_ai: dungAI,
+    };
+  }
+  $('voucherForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!cuaHang || cuaHang.trang_thai_duyet !== 'da_duyet') { CDD.toast('Cửa hàng đang chờ duyệt, chưa tạo được voucher.'); return; }
+    const v = kiemTra(); if (!v) return;
+    const btn = $('submitBtn'); btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>Đang gửi...';
+    try {
+      await taoVoucher(v);
+      location.href = 'voucher-list.html?tab=pending&created=1';
+    } catch (err) {
+      CDD.toast(dichLoi(err));
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-send"></i>Gửi duyệt';
+    }
+  });
+
+  // ---- Khởi động: kiểm tra vai trò, nạp cửa hàng và danh mục từ database ----
+  const hoSo = await yeuCauVaiTro('doi_tac');
+  try {
+    const [ch, khu, nganh] = await Promise.all([layCuaHangCuaToi(), layKhuDanCu(), layNganhHang()]);
+    cuaHang = ch;
+    $('category').innerHTML = '<option value="">Chọn ngành hàng</option>' + nganh.map(n => `<option value="${anToan(n.nganh_hang_id)}">${anToan(n.ten_nganh)}</option>`).join('');
+    $('area').innerHTML = '<option value="">Chọn khu dân cư</option>' + khu.map(k => `<option value="${anToan(k.khu_dan_cu_id)}">${anToan(k.ten_khu)}</option>`).join('');
+    if (ch) {
+      hienNguoiDung(ch.ten_cua_hang, 'Đối tác');
+      $('pvShop').textContent = ch.ten_cua_hang;
+      $('pvAddr').textContent = ch.dia_chi || '';
+      if (ch.nganh_hang_id) $('category').value = ch.nganh_hang_id;   // mặc định là ngành của cửa hàng
+    }
+    // BR-13: cửa hàng chưa duyệt thì không tạo được voucher – báo rõ thay vì lỗi kỹ thuật
+    if (!ch || ch.trang_thai_duyet !== 'da_duyet') {
+      $('storeNote').classList.remove('d-none');
+      $('storeNoteText').innerHTML = !ch ? 'Tài khoản chưa có hồ sơ cửa hàng nên chưa tạo được voucher.'
+        : ch.trang_thai_duyet === 'tu_choi' ? '<b>Hồ sơ cửa hàng đã bị từ chối.</b>' + (ch.ly_do_tu_choi ? ' Lý do: ' + anToan(ch.ly_do_tu_choi) : '') + ' Bạn chưa tạo được voucher.'
+        : '<b>Cửa hàng đang chờ duyệt.</b> Bạn tạo được voucher sau khi Ban quản lý duyệt hồ sơ cửa hàng.';
+      $('submitBtn').disabled = true; $('aiBtn').disabled = true;
+    }
+  } catch (e) { CDD.toast(dichLoi(e)); }
   updatePreview();
 </script>
 </body>

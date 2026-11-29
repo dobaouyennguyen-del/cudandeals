@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiến trúc hệ thống và quy tắc điều hướng – CuDanDeals.vn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --text: #0F172A; --muted: #64748B; --border: #E2E8F0; --bg: #F8FAFC; --primary: #2563EB; --accent: #EA580C; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: var(--text); background: #fff; margin: 0; line-height: 1.55; }
+    main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    h2 { font-size: 20px; margin: 40px 0 8px; padding-top: 8px; border-top: 2px solid var(--border); }
+    h3 { font-size: 16px; margin: 24px 0 8px; }
+    p, li { font-size: 14.5px; }
+    .lead { color: var(--muted); margin: 0 0 8px; }
+    .cap { text-align: center; font-size: 13.5px; font-style: italic; color: var(--muted); margin: 8px 0 0; }
+    .fig { border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow-x: auto; background: #fff; }
+    .fig svg { display: block; min-width: 860px; width: 100%; height: auto; }
+    .tbl { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+    th, td { border: 1px solid #CBD5E1; padding: 7px 9px; vertical-align: top; text-align: left; }
+    th { background: #EFF6FF; font-weight: 600; }
+    td:first-child { white-space: nowrap; font-weight: 600; }
+    code { font-family: Consolas, monospace; font-size: 12.5px; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+    .note { background: #FFF7ED; border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+    svg text { font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Kiến trúc hệ thống và quy tắc điều hướng</h1>
+  <p class="lead">CuDanDeals.vn · Nhóm N13 · IE104 · Người thực hiện: Nguyễn Ngọc Tường Vi (24521988) · Milestone 2</p>
+  <p class="lead">Dùng cho báo cáo: Hình và Bảng ở mục 1 thuộc chương công nghệ; mục 2 bổ sung cho Chương 3 (Sitemap). Chụp sơ đồ bằng công cụ chụp màn hình, hoặc bấm chuột phải vào sơ đồ để lưu; các bảng sao chép thẳng vào Word được.</p>
+
+  <!-- ====================== 1. KIẾN TRÚC ====================== -->
+  <h2>1. Kiến trúc hệ thống</h2>
+  <p>Hệ thống không có máy chủ ứng dụng riêng cho phần nghiệp vụ. Trình duyệt tải trang tĩnh từ GitHub Pages rồi gọi thẳng Supabase bằng thư viện supabase-js. Supabase Auth lo tài khoản, PostgreSQL lưu dữ liệu, và mọi quy tắc nhạy cảm (phân quyền, nhận mã, xác nhận mã) được kiểm tra trong cơ sở dữ liệu. Máy chủ Node.js trên Vercel chỉ làm một việc: giữ khóa API và gọi AI cho chức năng điền sẵn form voucher (FR-5.1).</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ kiến trúc hệ thống CuDanDeals.vn">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+        <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#EA580C"/></marker>
+      </defs>
+      <rect width="960" height="560" fill="#fff"/>
+
+      <!-- Người dùng -->
+      <text x="130" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#64748B">NGƯỜI DÙNG</text>
+      <g font-size="13" font-weight="600" fill="#0F172A" text-anchor="middle">
+        <rect x="40" y="42" width="180" height="38" rx="19" fill="#F1F5F9" stroke="#CBD5E1"/><text x="130" y="66">Cư dân</text>
+        <rect x="40" y="88" width="180" height="38" rx="19" fill="#F1F5F9" stroke="#CBD5E1"/><text x="130" y="112">Đối tác (cửa hàng)</text>
+        <rect x="40" y="134" width="180" height="38" rx="19" fill="#F1F5F9" stroke="#CBD5E1"/><text x="130" y="158">Ban quản lý</text>
+      </g>
+
+      <!-- Trình duyệt -->
+      <rect x="40" y="220" width="220" height="250" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="150" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Trình duyệt (Chrome, Edge)</text>
+      <g font-size="12.5" fill="#0F172A">
+        <text x="56" y="274">Giao diện HTML, CSS, JavaScript</text>
+        <text x="56" y="294">Bootstrap 5</text>
+        <text x="56" y="322" font-weight="600">Thư viện supabase-js</text>
+        <text x="56" y="342">js/supabase-config.js</text>
+        <text x="56" y="362">js/phien.js (kiểm tra vai trò)</text>
+        <text x="56" y="382">js/api-doi-tac.js</text>
+        <text x="56" y="402">js/api-ban-quan-ly.js</text>
+        <text x="56" y="434" fill="#64748B">Chỉ giữ khóa publishable</text>
+        <text x="56" y="452" fill="#64748B">và token của phiên đăng nhập</text>
+      </g>
+      <line x1="130" y1="174" x2="130" y2="218" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- GitHub Pages -->
+      <rect x="370" y="40" width="230" height="96" rx="12" fill="#F8FAFC" stroke="#334155" stroke-width="1.5"/>
+      <text x="485" y="66" text-anchor="middle" font-size="14" font-weight="700">GitHub Pages</text>
+      <text x="485" y="88" text-anchor="middle" font-size="12.5">Lưu và phục vụ trang tĩnh</text>
+      <text x="485" y="108" text-anchor="middle" font-size="12.5" fill="#64748B">kho mã cudandeals trên GitHub</text>
+      <text x="485" y="126" text-anchor="middle" font-size="12.5" fill="#64748B">nhánh main</text>
+      <path d="M215 218 C 215 150, 290 92, 368 92" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="300" y="150" font-size="12" font-weight="600">① Tải trang</text>
+      <text x="300" y="166" font-size="12" fill="#64748B">HTTPS</text>
+
+      <!-- Supabase -->
+      <rect x="370" y="180" width="330" height="250" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+      <text x="535" y="204" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Supabase (vùng Singapore, gói Free)</text>
+      <rect x="386" y="216" width="298" height="54" rx="8" fill="#fff" stroke="#86EFAC"/>
+      <text x="398" y="238" font-size="13" font-weight="600">Supabase Auth</text>
+      <text x="398" y="258" font-size="12.5" fill="#475569">Tài khoản, mật khẩu đã băm, phiên đăng nhập</text>
+      <rect x="386" y="278" width="298" height="140" rx="8" fill="#fff" stroke="#86EFAC"/>
+      <text x="398" y="300" font-size="13" font-weight="600">PostgreSQL</text>
+      <text x="398" y="320" font-size="12.5" fill="#475569">9 bảng theo ERD</text>
+      <text x="398" y="340" font-size="12.5" fill="#475569">Quy tắc phân quyền RLS trên mọi bảng</text>
+      <text x="398" y="360" font-size="12.5" fill="#475569">Hàm nghiệp vụ: nhan_ma, tra_ma,</text>
+      <text x="398" y="378" font-size="12.5" fill="#475569">xac_nhan_ma, luot_con_lai, bat_tat_voucher</text>
+      <text x="398" y="402" font-size="12.5" fill="#475569">Trigger tạo hồ sơ khi đăng ký</text>
+
+      <line x1="262" y1="243" x2="384" y2="243" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <rect x="270" y="205" width="98" height="32" fill="#fff"/>
+      <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="600">② Đăng ký,</text>
+      <text x="320" y="233" text-anchor="middle" font-size="12" font-weight="600">đăng nhập</text>
+      <line x1="262" y1="340" x2="384" y2="340" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)" marker-start="url(#arr)"/>
+      <rect x="266" y="300" width="106" height="34" fill="#EFF6FF" opacity="0"/>
+      <text x="322" y="314" text-anchor="middle" font-size="12" font-weight="600">③ Đọc, ghi,</text>
+      <text x="322" y="329" text-anchor="middle" font-size="12" font-weight="600">gọi hàm (rpc)</text>
+      <text x="322" y="358" text-anchor="middle" font-size="11.5" fill="#64748B">kèm token</text>
+
+      <!-- Vercel -->
+      <rect x="370" y="462" width="330" height="84" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+      <text x="535" y="486" text-anchor="middle" font-size="14" font-weight="700" fill="#9A3412">Vercel: server Node.js</text>
+      <text x="535" y="506" text-anchor="middle" font-size="12.5">POST /api/goi-y-voucher (FR-5.1)</text>
+      <text x="535" y="526" text-anchor="middle" font-size="12.5" fill="#64748B">Khóa API của AI nằm trong biến môi trường</text>
+      <path d="M150 470 L150 504 L368 504" fill="none" stroke="#EA580C" stroke-width="1.5" marker-end="url(#arrO)"/>
+      <text x="258" y="496" text-anchor="middle" font-size="12" font-weight="600" fill="#9A3412">④ Mô tả ưu đãi + token</text>
+      <text x="258" y="522" text-anchor="middle" font-size="11.5" fill="#64748B">trả về JSON điền form</text>
+      <line x1="535" y1="460" x2="535" y2="432" stroke="#EA580C" stroke-width="1.5" marker-end="url(#arrO)"/>
+      <text x="526" y="451" text-anchor="end" font-size="12" font-weight="600" fill="#9A3412">⑤ Kiểm tra token, vai trò</text>
+
+      <!-- AI -->
+      <rect x="770" y="462" width="160" height="84" rx="12" fill="#FAF5FF" stroke="#7C3AED" stroke-width="1.5"/>
+      <text x="850" y="494" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Dịch vụ AI</text>
+      <text x="850" y="514" text-anchor="middle" font-size="12.5">Claude API</text>
+      <text x="850" y="532" text-anchor="middle" font-size="12.5" fill="#64748B">tách thông tin voucher</text>
+      <line x1="702" y1="504" x2="768" y2="504" stroke="#EA580C" stroke-width="1.5" marker-end="url(#arrO)"/>
+      <text x="735" y="494" text-anchor="middle" font-size="12" font-weight="600" fill="#9A3412">⑥</text>
+
+      <!-- Nhóm phát triển -->
+      <rect x="770" y="40" width="160" height="96" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="5 4" stroke-width="1.5"/>
+      <text x="850" y="68" text-anchor="middle" font-size="13" font-weight="700">Nhóm phát triển</text>
+      <text x="850" y="90" text-anchor="middle" font-size="12.5">đẩy mã lên GitHub</text>
+      <text x="850" y="110" text-anchor="middle" font-size="12.5" fill="#64748B">chạy SQL trên Supabase</text>
+      <line x1="768" y1="88" x2="602" y2="88" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+      <path d="M850 138 L850 300 L702 300" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+      <path d="M900 138 L900 446 L680 446 L680 460" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+      <text x="892" y="250" text-anchor="end" font-size="11.5" fill="#64748B" transform="rotate(-90 892 250)">triển khai</text>
+    </svg>
+  </div>
+  <p class="cap">Hình. Sơ đồ kiến trúc hệ thống CuDanDeals.vn. Mũi tên liền: luồng khi người dùng sử dụng; mũi tên cam: luồng gọi AI; nét đứt: việc triển khai của nhóm.</p>
+
+  <h3>Giải thích các luồng</h3>
+  <div class="tbl"><table>
+    <tr><th>Số</th><th>Luồng</th><th>Diễn giải</th></tr>
+    <tr><td>①</td><td>Tải trang</td><td>Trình duyệt tải HTML, CSS, JavaScript từ GitHub Pages qua HTTPS. Bootstrap, biểu tượng, phông chữ và supabase-js nạp từ CDN.</td></tr>
+    <tr><td>②</td><td>Đăng ký, đăng nhập</td><td>Trang gọi Supabase Auth (<code>signUp</code>, <code>signInWithPassword</code>). Auth trả về token của phiên; trigger trong database tự tạo dòng hồ sơ ở bảng <code>nguoi_dung</code>.</td></tr>
+    <tr><td>③</td><td>Đọc, ghi dữ liệu</td><td>Mọi lệnh <code>supabase.from(...)</code> và <code>supabase.rpc(...)</code> gửi kèm token. PostgreSQL áp quy tắc RLS theo vai trò của người gọi; thao tác nhạy cảm (nhận mã, trả mã, xác nhận mã, bật tắt voucher) chỉ đi qua hàm trong database.</td></tr>
+    <tr><td>④</td><td>Yêu cầu AI</td><td>Ở trang B-04, đối tác dán mô tả ưu đãi. Trang gửi văn bản và token tới server Node.js trên Vercel; server trả về JSON để điền sẵn form.</td></tr>
+    <tr><td>⑤</td><td>Kiểm tra người gọi</td><td>Server dùng token để hỏi Supabase: token còn hạn không, tài khoản có phải đối tác đang hoạt động không. Không đạt thì từ chối, không gọi AI.</td></tr>
+    <tr><td>⑥</td><td>Gọi AI</td><td>Server gọi dịch vụ AI bằng khóa lấy từ biến môi trường, yêu cầu kết quả theo cấu trúc JSON cố định. AI lỗi thì đối tác vẫn nhập tay.</td></tr>
+  </table></div>
+
+  <h3>Bảng trách nhiệm của từng thành phần</h3>
+  <div class="tbl"><table>
+    <tr><th>Thành phần</th><th>Nơi chạy</th><th>Chịu trách nhiệm</th><th>Không làm</th><th>Khóa, bí mật nắm giữ</th><th>Yêu cầu</th></tr>
+    <tr><td>Giao diện</td><td>Trình duyệt của người dùng</td><td>Hiển thị, kiểm tra dữ liệu nhập cơ bản, ẩn trang và nút theo vai trò, dịch lỗi sang tiếng Việt</td><td>Không quyết định quyền; không tự tính lượt; không giữ khóa bí mật</td><td>Khóa publishable của Supabase (công khai được), token phiên của người dùng</td><td>NFR-6, FR-1.1</td></tr>
+    <tr><td>GitHub Pages</td><td>GitHub</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ demo</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
+    <tr><td>Supabase Auth</td><td>Supabase</td><td>Tài khoản, mật khẩu đã băm, cấp và làm mới token, đặt lại mật khẩu</td><td>Không lưu thông tin nghiệp vụ (nằm ở bảng <code>nguoi_dung</code>)</td><td>Mật khẩu người dùng (đã băm)</td><td>FR-1.1, 1.2, 1.3</td></tr>
+    <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng; quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4, mục 9.1</td></tr>
+    <tr><td>Hàm trong database</td><td>Supabase</td><td><code>nhan_ma</code>, <code>tra_ma</code> (BR-2 đến BR-10), <code>xac_nhan_ma</code> (BR-8), <code>luot_con_lai</code> (BR-5), <code>bat_tat_voucher</code> (FR-2.3): kiểm tra trọn vẹn rồi mới ghi, chống hai người thao tác cùng lúc</td><td>Không gọi dịch vụ bên ngoài</td><td>Chạy với quyền của chủ hàm (security definer)</td><td>FR-3.4, FR-2.5</td></tr>
+    <tr><td>Server Node.js</td><td>Vercel</td><td>Nhận mô tả ưu đãi, kiểm tra người gọi là đối tác, gọi AI, trả JSON</td><td>Không đọc, ghi dữ liệu nghiệp vụ; không lưu nội dung người dùng gửi</td><td>Khóa API của AI, đặt trong biến môi trường</td><td>FR-5.1, NFR-4, BR-16</td></tr>
+    <tr><td>Dịch vụ AI</td><td>Bên thứ ba</td><td>Tách tên voucher, loại và mức ưu đãi, ngày, số lượt, điều kiện từ văn bản</td><td>Không tự lưu voucher: đối tác luôn xem lại rồi mới gửi duyệt</td><td>Không có khóa của hệ thống</td><td>FR-5.1</td></tr>
+    <tr><td>Nhóm phát triển</td><td>GitHub, bảng điều khiển Supabase và Vercel</td><td>Đẩy mã lên nhánh main; chạy file SQL trong thư mục <code>database</code>; tạo tài khoản Ban quản lý; mở lại dự án Supabase trước buổi demo</td><td>Không đưa khóa secret hay khóa AI vào kho mã</td><td>Tài khoản quản trị các dịch vụ</td><td>NFR-4</td></tr>
+  </table></div>
+
+  <!-- ====================== 2. ĐIỀU HƯỚNG ====================== -->
+  <h2>2. Quy tắc điều hướng của sitemap</h2>
+  <p>Sitemap (Hình 3.1 của báo cáo) cho biết có những trang nào. Các quy tắc dưới đây cho biết ai được vào trang nào và sau mỗi thao tác người dùng được đưa đi đâu. Mã trang theo danh sách màn hình: P (công khai), R (cư dân), B (đối tác), A (Ban quản lý), C (dùng chung).</p>
+  <p class="note">Nguyên tắc chung: điều hướng ở giao diện chỉ để người dùng không đi nhầm trang. Quyền thật do RLS và hàm ở database quyết định, nên người cố mở thẳng địa chỉ một trang không dành cho mình cũng không đọc hay sửa được dữ liệu.</p>
+
+  <h3>2.1. Quyền vào trang</h3>
+  <div class="tbl"><table>
+    <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
+    <tr><td>ĐH-01</td><td>Khách chưa đăng nhập chỉ vào được nhóm trang công khai P-01 đến P-04.</td><td>Mở trang R, B, A hoặc C khi chưa đăng nhập: chuyển về P-02 Đăng nhập kèm <code>?next=</code> và dòng nhắc cần đăng nhập.</td><td>FR-1.1</td></tr>
+    <tr><td>ĐH-02</td><td>Mỗi tài khoản có một vai trò và chỉ vào được nhóm trang của vai trò đó: cư dân vào R, đối tác vào B, Ban quản lý vào A; nhóm C dùng chung cho cả ba.</td><td>Mở trang của vai trò khác: chuyển về trang mặc định của vai trò mình (ĐH-03), không hiện nội dung trang kia.</td><td>FR-1.1, mục 9.1</td></tr>
+    <tr><td>ĐH-03</td><td>Đăng nhập thành công thì vào trang mặc định theo vai trò.</td><td>Cư dân: R-01 Khám phá. Đối tác: B-01 Tổng quan. Ban quản lý: A-01 Tổng quan BQL.</td><td>FR-1.1</td></tr>
+    <tr><td>ĐH-04</td><td>Tài khoản bị khóa không dùng được hệ thống.</td><td>Lúc đăng nhập: báo lỗi ở P-02 và không tạo phiên. Đang dùng mà bị khóa: lần mở trang kế tiếp bị đăng xuất và về P-02.</td><td>FR-4.4, 4.5, BR-10</td></tr>
+    <tr><td>ĐH-05</td><td>Đăng xuất xóa phiên đăng nhập.</td><td>Về P-02. Bấm nút Quay lại của trình duyệt cũng không xem được trang cũ (ĐH-01 chặn lại).</td><td>FR-1.1</td></tr>
+    <tr><td>ĐH-06</td><td>Ban quản lý không có trang đăng ký.</td><td>P-03 chỉ có hai lựa chọn Cư dân và Đối tác; tài khoản Ban quản lý do nhóm tạo sẵn.</td><td>FR-1.1</td></tr>
+  </table></div>
+
+  <h3>2.2. Trang công khai, đăng ký, đăng nhập</h3>
+  <div class="tbl"><table>
+    <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
+    <tr><td>ĐH-07</td><td>Khách bấm vào thẻ voucher hoặc nút Nhận mã ở P-01.</td><td>Chuyển tới P-02 với <code>?next=deal</code>; khách không xem được chi tiết voucher.</td><td>FR-3.2</td></tr>
+    <tr><td>ĐH-08</td><td>Đăng ký xong thì đăng nhập luôn.</td><td>Cư dân: R-01. Đối tác: B-01 với trạng thái Chờ duyệt (<code>?pending=1</code>).</td><td>FR-1.2, 2.1</td></tr>
+    <tr><td>ĐH-09</td><td>Các trang xác thực liên kết qua lại.</td><td>P-02 có liên kết sang P-03 và P-04; P-03 và P-04 có liên kết về P-02; cả ba có lối Về trang chủ P-01.</td><td>FR-1.3</td></tr>
+    <tr><td>ĐH-10</td><td>Đăng nhập Google chỉ dành cho cư dân đã có tài khoản.</td><td>Email chưa đăng ký: báo và đưa sang P-03 bước 2 (vai trò cư dân, điền sẵn email).</td><td>FR-1.6 (Sau)</td></tr>
+    <tr><td>ĐH-11</td><td>Logo trên header luôn về P-01. Menu trên header đổi theo vai trò.</td><td>Cư dân: Khám phá, Ví voucher, Đánh giá, Thông báo. Đối tác: Tổng quan, Voucher, Xác nhận mã, Thống kê, Đánh giá. Ban quản lý: Tổng quan, Cư dân, Đối tác, Duyệt voucher, Khu dân cư, Ngành hàng, Báo cáo. Tên người dùng mở ra: Tài khoản (C-01), Thông báo (C-02), Đăng xuất; đối tác có thêm Hồ sơ cửa hàng (B-02).</td><td>NFR-6</td></tr>
+  </table></div>
+
+  <h3>2.3. Khu vực cư dân</h3>
+  <div class="tbl"><table>
+    <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
+    <tr><td>ĐH-12</td><td>R-01 có hai chế độ Danh sách và Bản đồ.</td><td>Nút chuyển qua lại giữa R-01 và R-01b; bấm thẻ voucher hoặc cửa hàng thì sang R-02 với <code>?id=</code>.</td><td>FR-3.5, 3.6</td></tr>
+    <tr><td>ĐH-13</td><td>Voucher hết hạn, bị gỡ, chưa duyệt hoặc không thuộc khu của cư dân thì không xem chi tiết được.</td><td>R-02 báo voucher không còn khả dụng và đưa lối về R-01.</td><td>FR-3.2, BR-12, BR-13</td></tr>
+    <tr><td>ĐH-14</td><td>Nhận mã thành công không rời trang.</td><td>Hiện hộp mã ưu đãi (mã, QR, hạn giữ chỗ) ngay trên R-01 hoặc R-02; mã xuất hiện ở R-03 tab Chưa dùng. Hết lượt hoặc vi phạm quy tắc: báo lỗi tại chỗ.</td><td>FR-3.4, BR-6</td></tr>
+    <tr><td>ĐH-15</td><td>Từ R-03 mở chi tiết voucher thì quay lại đúng ví.</td><td>R-03 sang R-02 kèm <code>&from=wallet</code>; nút quay lại ở R-02 về R-03. Trả lại mã xong ở lại R-03 và danh sách tải lại.</td><td>FR-3.7, BR-7</td></tr>
+    <tr><td>ĐH-16</td><td>Chỉ mã đã dùng mới đánh giá được.</td><td>Nút Đánh giá chỉ có ở R-03 tab Đã dùng; gửi xong ở lại R-03, bài đánh giá xem tại R-04.</td><td>FR-7.1, BR-14</td></tr>
+  </table></div>
+
+  <h3>2.4. Khu vực đối tác</h3>
+  <div class="tbl"><table>
+    <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
+    <tr><td>ĐH-17</td><td>Đối tác có cửa hàng chưa được duyệt vẫn đăng nhập và xem được các trang B, nhưng chưa tạo voucher hay xác nhận mã được.</td><td>B-01, B-03, B-04, B-05 hiện thông báo “Cửa hàng đang chờ duyệt”; nút Gửi duyệt ở B-04 và nút Xác nhận ở B-05 bị tắt.</td><td>FR-4.1, BR-13</td></tr>
+    <tr><td>ĐH-18</td><td>Tạo voucher đi từ danh sách và quay về danh sách.</td><td>B-03 bấm Tạo voucher mới sang B-04. Gửi duyệt thành công: về B-03 tab Chờ duyệt kèm thông báo. Hủy hoặc Quay lại: về B-03, không lưu.</td><td>FR-2.2, 4.2</td></tr>
+    <tr><td>ĐH-19</td><td>B-03 mở thẳng một tab bằng <code>?tab=</code>.</td><td>Giá trị: <code>pending</code>, <code>active</code>, <code>paused</code>, <code>soldout</code>, <code>expired</code>, <code>removed</code>, <code>rejected</code>. Bật hoặc tắt voucher ở lại B-03, danh sách tải lại.</td><td>FR-2.3</td></tr>
+    <tr><td>ĐH-20</td><td>Xác nhận mã không rời B-05.</td><td>Kết quả hiện trong hộp thoại: thành công thì xóa ô nhập để xác nhận mã kế tiếp và danh sách Xác nhận gần đây tải lại; lỗi thì giữ mã đã nhập để sửa.</td><td>FR-2.5, BR-8</td></tr>
+  </table></div>
+
+  <h3>2.5. Khu vực Ban quản lý và trang dùng chung</h3>
+  <div class="tbl"><table>
+    <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
+    <tr><td>ĐH-21</td><td>Duyệt, từ chối, gỡ đều cần xác nhận và không rời A-04.</td><td>Hộp xác nhận hiện trước khi ghi; xong thì danh sách tải lại và mục đó chuyển sang tab tương ứng (Đang hiển thị, Đã từ chối, Đã gỡ). Từ chối cửa hàng bắt buộc nhập lý do.</td><td>FR-4.1, 4.2</td></tr>
+    <tr><td>ĐH-22</td><td>Voucher chỉ xuất hiện ở khu vực cư dân sau khi được duyệt.</td><td>Sau khi duyệt ở A-04, voucher hiện ở R-01 của cư dân thuộc phạm vi; voucher bị gỡ biến mất khỏi R-01 và R-02 trả về theo ĐH-13.</td><td>FR-4.2, BR-13</td></tr>
+    <tr><td>ĐH-23</td><td>A-04 mở thẳng tab cửa hàng bằng <code>?tab=shops</code>; A-03 mở tab chờ duyệt bằng <code>?tab=pending</code>.</td><td>Dùng cho liên kết từ A-01 Tổng quan và từ thông báo “Hồ sơ đối tác mới cần duyệt”.</td><td>FR-6.1</td></tr>
+    <tr><td>ĐH-24</td><td>C-01 và C-02 dùng chung, hiển thị theo vai trò của người đang đăng nhập.</td><td>Header và menu của C-01, C-02 theo vai trò; bấm một thông báo thì đi tới trang liên quan (voucher mới: R-02; hồ sơ được duyệt: B-01; hồ sơ mới: A-03).</td><td>FR-1.4, 6.1</td></tr>
+    <tr><td>ĐH-25</td><td>Địa chỉ có tham số không hợp lệ (thiếu <code>id</code>, <code>id</code> không tồn tại, tab lạ).</td><td>Trang chi tiết đưa về trang danh sách của nó; trang danh sách mở tab mặc định. Không hiện trang trắng hay lỗi kỹ thuật.</td><td>NFR-6</td></tr>
+  </table></div>
+
+  <h3>2.6. Tình trạng áp dụng trong mã nguồn (Milestone 2)</h3>
+  <div class="tbl"><table>
+    <tr><th>Quy tắc</th><th>Tình trạng</th><th>Nơi thực hiện</th></tr>
+    <tr><td>ĐH-01, 02, 04, 05</td><td>Đã áp dụng cho B-03, B-04, B-05, A-04</td><td>Hàm <code>yeuCauVaiTro</code> trong <code>js/phien.js</code>; các trang còn lại gọi cùng hàm này khi được nối dữ liệu thật</td></tr>
+    <tr><td>ĐH-03, 08</td><td>Đã áp dụng</td><td><code>login.html</code>, <code>register.html</code></td></tr>
+    <tr><td>ĐH-17 đến 20</td><td>Đã áp dụng (B-01 còn dùng dữ liệu mẫu)</td><td><code>pages/partner/</code>, <code>js/api-doi-tac.js</code></td></tr>
+    <tr><td>ĐH-21, 23 (phần A-04)</td><td>Đã áp dụng</td><td><code>pages/admin/approve-vouchers.html</code>, <code>js/api-ban-quan-ly.js</code></td></tr>
+    <tr><td>ĐH-12 đến 16, 22</td><td>Theo tiến độ nối trang cư dân</td><td><code>pages/resident/</code></td></tr>
+    <tr><td>ĐH-10, 24, 25</td><td>Giao diện mẫu đã có, dữ liệu thật làm ở Milestone 3</td><td><code>login.html</code>, <code>pages/common/</code></td></tr>
+  </table></div>
+  <h2>3. Phương án dự phòng: duyệt bằng SQL khi demo</h2>
+  <p>Nếu trang A-04 gặp sự cố lúc demo, mở Supabase → SQL Editor và chạy các lệnh sau (thay giá trị trong dấu nháy).</p>
+  <div class="tbl"><table>
+    <tr><th>Việc</th><th>Lệnh</th></tr>
+    <tr><td>Xem voucher chờ duyệt</td><td><code>select v.voucher_id, v.tieu_de, c.ten_cua_hang from public.voucher v join public.cua_hang c using (cua_hang_id) where v.trang_thai = 'cho_duyet' order by v.ngay_tao;</code></td></tr>
+    <tr><td>Duyệt voucher</td><td><code>update public.voucher set trang_thai = 'dang_chay', ngay_duyet = now() where voucher_id = '&lt;voucher_id&gt;';</code></td></tr>
+    <tr><td>Từ chối voucher</td><td><code>update public.voucher set trang_thai = 'tu_choi' where voucher_id = '&lt;voucher_id&gt;';</code></td></tr>
+    <tr><td>Duyệt cửa hàng</td><td><code>update public.cua_hang set trang_thai_duyet = 'da_duyet', ly_do_tu_choi = null where chu_so_huu_id = (select user_id from public.nguoi_dung where email = '&lt;email đối tác&gt;');</code></td></tr>
+  </table></div>
+</main>
+</body>
+</html>
