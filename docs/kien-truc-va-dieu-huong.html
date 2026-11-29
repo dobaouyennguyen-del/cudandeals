@@ -88,11 +88,12 @@
       <text x="398" y="258" font-size="12.5" fill="#475569">Tài khoản, mật khẩu đã băm, phiên đăng nhập</text>
       <rect x="386" y="278" width="298" height="140" rx="8" fill="#fff" stroke="#86EFAC"/>
       <text x="398" y="300" font-size="13" font-weight="600">PostgreSQL</text>
-      <text x="398" y="320" font-size="12.5" fill="#475569">9 bảng theo ERD</text>
+      <text x="398" y="320" font-size="12.5" fill="#475569">9 bảng theo ERD + bảng đếm lượt gọi AI</text>
       <text x="398" y="340" font-size="12.5" fill="#475569">Quy tắc phân quyền RLS trên mọi bảng</text>
-      <text x="398" y="360" font-size="12.5" fill="#475569">Hàm nghiệp vụ: nhan_ma, tra_ma,</text>
-      <text x="398" y="378" font-size="12.5" fill="#475569">xac_nhan_ma, luot_con_lai, bat_tat_voucher</text>
-      <text x="398" y="402" font-size="12.5" fill="#475569">Trigger tạo hồ sơ khi đăng ký</text>
+      <text x="398" y="358" font-size="12.5" fill="#475569">Hàm nghiệp vụ: nhan_ma, tra_ma,</text>
+      <text x="398" y="374" font-size="12.5" fill="#475569">xac_nhan_ma, luot_con_lai, bat_tat_voucher,</text>
+      <text x="398" y="390" font-size="12.5" fill="#475569">khoa_tai_khoan, ghi_luot_goi_ai</text>
+      <text x="398" y="410" font-size="12.5" fill="#475569">Trigger tạo hồ sơ khi đăng ký</text>
 
       <line x1="262" y1="243" x2="384" y2="243" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)" marker-start="url(#arr)"/>
       <rect x="270" y="205" width="98" height="32" fill="#fff"/>
@@ -118,7 +119,7 @@
       <!-- AI -->
       <rect x="770" y="462" width="160" height="84" rx="12" fill="#FAF5FF" stroke="#7C3AED" stroke-width="1.5"/>
       <text x="850" y="494" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Dịch vụ AI</text>
-      <text x="850" y="514" text-anchor="middle" font-size="12.5">Claude API</text>
+      <text x="850" y="514" text-anchor="middle" font-size="12.5">API chuẩn OpenAI</text>
       <text x="850" y="532" text-anchor="middle" font-size="12.5" fill="#64748B">tách thông tin voucher</text>
       <line x1="702" y1="504" x2="768" y2="504" stroke="#EA580C" stroke-width="1.5" marker-end="url(#arrO)"/>
       <text x="735" y="494" text-anchor="middle" font-size="12" font-weight="600" fill="#9A3412">⑥</text>
@@ -143,7 +144,7 @@
     <tr><td>②</td><td>Đăng ký, đăng nhập</td><td>Trang gọi Supabase Auth (<code>signUp</code>, <code>signInWithPassword</code>). Auth trả về token của phiên; trigger trong database tự tạo dòng hồ sơ ở bảng <code>nguoi_dung</code>.</td></tr>
     <tr><td>③</td><td>Đọc, ghi dữ liệu</td><td>Mọi lệnh <code>supabase.from(...)</code> và <code>supabase.rpc(...)</code> gửi kèm token. PostgreSQL áp quy tắc RLS theo vai trò của người gọi; thao tác nhạy cảm (nhận mã, trả mã, xác nhận mã, bật tắt voucher) chỉ đi qua hàm trong database.</td></tr>
     <tr><td>④</td><td>Yêu cầu AI</td><td>Ở trang B-04, đối tác dán mô tả ưu đãi. Trang gửi văn bản và token tới server Node.js trên Vercel; server trả về JSON để điền sẵn form.</td></tr>
-    <tr><td>⑤</td><td>Kiểm tra người gọi</td><td>Server dùng token để hỏi Supabase: token còn hạn không, tài khoản có phải đối tác đang hoạt động không. Không đạt thì từ chối, không gọi AI.</td></tr>
+    <tr><td>⑤</td><td>Kiểm tra người gọi</td><td>Server dùng token để hỏi Supabase: token còn hạn không, tài khoản có phải đối tác đang hoạt động không, và hôm nay đã dùng quá 10 lượt gọi AI chưa (hàm ghi_luot_goi_ai). Không đạt thì từ chối, không gọi AI.</td></tr>
     <tr><td>⑥</td><td>Gọi AI</td><td>Server gọi dịch vụ AI bằng khóa lấy từ biến môi trường, yêu cầu kết quả theo cấu trúc JSON cố định. AI lỗi thì đối tác vẫn nhập tay.</td></tr>
   </table></div>
 
@@ -153,10 +154,10 @@
     <tr><td>Giao diện</td><td>Trình duyệt của người dùng</td><td>Hiển thị, kiểm tra dữ liệu nhập cơ bản, ẩn trang và nút theo vai trò, dịch lỗi sang tiếng Việt</td><td>Không quyết định quyền; không tự tính lượt; không giữ khóa bí mật</td><td>Khóa publishable của Supabase (công khai được), token phiên của người dùng</td><td>NFR-6, FR-1.1</td></tr>
     <tr><td>GitHub Pages</td><td>GitHub</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ demo</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
     <tr><td>Supabase Auth</td><td>Supabase</td><td>Tài khoản, mật khẩu đã băm, cấp và làm mới token, đặt lại mật khẩu</td><td>Không lưu thông tin nghiệp vụ (nằm ở bảng <code>nguoi_dung</code>)</td><td>Mật khẩu người dùng (đã băm)</td><td>FR-1.1, 1.2, 1.3</td></tr>
-    <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng; quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4, mục 9.1</td></tr>
-    <tr><td>Hàm trong database</td><td>Supabase</td><td><code>nhan_ma</code>, <code>tra_ma</code> (BR-2 đến BR-10), <code>xac_nhan_ma</code> (BR-8), <code>luot_con_lai</code> (BR-5), <code>bat_tat_voucher</code> (FR-2.3): kiểm tra trọn vẹn rồi mới ghi, chống hai người thao tác cùng lúc</td><td>Không gọi dịch vụ bên ngoài</td><td>Chạy với quyền của chủ hàm (security definer)</td><td>FR-3.4, FR-2.5</td></tr>
-    <tr><td>Server Node.js</td><td>Vercel</td><td>Nhận mô tả ưu đãi, kiểm tra người gọi là đối tác, gọi AI, trả JSON</td><td>Không đọc, ghi dữ liệu nghiệp vụ; không lưu nội dung người dùng gửi</td><td>Khóa API của AI, đặt trong biến môi trường</td><td>FR-5.1, NFR-4, BR-16</td></tr>
-    <tr><td>Dịch vụ AI</td><td>Bên thứ ba</td><td>Tách tên voucher, loại và mức ưu đãi, ngày, số lượt, điều kiện từ văn bản</td><td>Không tự lưu voucher: đối tác luôn xem lại rồi mới gửi duyệt</td><td>Không có khóa của hệ thống</td><td>FR-5.1</td></tr>
+    <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng theo ERD và bảng luot_goi_ai (đếm lượt gọi AI); quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4, mục 9.1</td></tr>
+    <tr><td>Hàm trong database</td><td>Supabase</td><td><code>nhan_ma</code>, <code>tra_ma</code> (BR-2 đến BR-10), <code>xac_nhan_ma</code> (BR-8), <code>luot_con_lai</code> (BR-5), <code>bat_tat_voucher</code> (FR-2.3), <code>khoa_tai_khoan</code> (FR-4.4), <code>ghi_luot_goi_ai</code> (giới hạn 10 lượt gọi AI mỗi ngày, FR-5.1): kiểm tra trọn vẹn rồi mới ghi, chống hai người thao tác cùng lúc</td><td>Không gọi dịch vụ bên ngoài</td><td>Chạy với quyền của chủ hàm (security definer)</td><td>FR-3.4, FR-2.5</td></tr>
+    <tr><td>Server Node.js</td><td>Vercel</td><td>Nhận mô tả ưu đãi, kiểm tra người gọi là đối tác, giới hạn 10 lượt gọi AI mỗi ngày, gọi AI, trả JSON</td><td>Không đọc, ghi dữ liệu nghiệp vụ (chỉ ghi lượt gọi AI); không lưu nội dung người dùng gửi</td><td>Khóa API của AI, đặt trong biến môi trường</td><td>FR-5.1, NFR-4, BR-16</td></tr>
+    <tr><td>Dịch vụ AI</td><td>Bên thứ ba</td><td>Tách tên voucher, loại và mức ưu đãi, ngày, số lượt, điều kiện từ văn bản (nhận được nội dung mô tả mà đối tác gửi)</td><td>Không tự lưu voucher: đối tác luôn xem lại rồi mới gửi duyệt</td><td>Không có khóa của hệ thống</td><td>FR-5.1</td></tr>
     <tr><td>Nhóm phát triển</td><td>GitHub, bảng điều khiển Supabase và Vercel</td><td>Đẩy mã lên nhánh main; chạy file SQL trong thư mục <code>database</code>; tạo tài khoản Ban quản lý; mở lại dự án Supabase trước buổi demo</td><td>Không đưa khóa secret hay khóa AI vào kho mã</td><td>Tài khoản quản trị các dịch vụ</td><td>NFR-4</td></tr>
   </table></div>
 
