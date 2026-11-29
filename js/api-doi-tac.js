@@ -7,7 +7,7 @@ import { homNay } from './phien.js';
 // nút "Tự động điền form" sẽ báo chưa bật AI và đối tác vẫn nhập tay bình thường.
 // Sau khi deploy thư mục server/ lên Vercel, dán địa chỉ vào đây,
 // ví dụ: 'https://cudandeals-ai.vercel.app/api/goi-y-voucher'
-export const AI_API_URL = '';
+export const AI_API_URL = 'https://cudandeals-ai.vercel.app/api/goi-y-voucher';
 
 // ---------- Cửa hàng và danh mục ----------
 // Cửa hàng của tài khoản đang đăng nhập. null nếu chưa có.
