@@ -30,8 +30,6 @@
 <!-- ============ B-05 · Xác nhận mã (Redeem) ============
   FR-2.5 Xác nhận sử dụng voucher – mã dùng rồi KHÔNG dùng được lần 2
   FR-2.8 Quét QR (mở rộng) – chỉ là cách nhập mã khác, logic giữ nguyên
-  Mã demo: CDD-HG2026-001 (hợp lệ) · CDD-MT2026-002 (đã dùng) · CDD-HG2026-009 (hết hạn)
-  Mở sẵn popup: confirm-redeem.html?result=ok | ?result=fail
 ===================================================== -->
 <main class="container container-cdd">
   <div class="wrap">
@@ -50,7 +48,7 @@
 
       <form id="redeemForm" novalidate>
         <label for="code" class="form-label">Mã ưu đãi</label>
-        <input id="code" class="form-control code-input mb-3" placeholder="CDD-XXXX-XXX" value="CDD-HG2026-001" autocomplete="off">
+        <input id="code" class="form-control code-input mb-3" placeholder="CDD-XXXX-XXX" autocomplete="off">
         <button type="submit" class="btn btn-accent w-100" style="min-height:52px"><i class="bi bi-check2-circle"></i>Xác nhận sử dụng mã</button>
       </form>
     </section>
@@ -84,12 +82,6 @@
 <script src="../../js/components.js"></script>
 <script>
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  // Dữ liệu mã demo (Phase 3: tra collection "codes" trên Firestore, ghi bản ghi Redemption)
-  const CODES = {
-    'CDD-HG2026-001': { name: 'Hoàng Giang', area: 'Khu dân cư Sunrise', voucher: 'Giảm 30% toàn menu đồ uống', status: 'valid' },
-    'CDD-MT2026-002': { name: 'Minh Tú', area: 'Khu dân cư Sunrise', voucher: 'Mua 1 tặng 1 Latte size M', status: 'used', usedAt: '10:42 hôm nay' },
-    'CDD-HG2026-009': { name: 'Hoàng Giang', area: 'Khu dân cư Sunrise', voucher: 'Giảm 15% cho hóa đơn từ 200K', status: 'expired', end: '30/09/2026' },
-  };
   const recent = D.redemptions.slice();
 
   function renderRecent() {
@@ -110,30 +102,42 @@
       <div class="vcard-shop">Sunrise Coffee & Tea</div><div class="fw-bold mb-3">${info.voucher}</div>
       <div class="kv"><div><span>Cư dân</span>${info.name}</div><div><span>Khu dân cư</span>${info.area}</div>
       <div><span>Mã ưu đãi</span><b class="mono">${code}</b></div><div><span>${ok ? 'Thời gian xác nhận' : 'Trạng thái mã'}</span>${ok ? 'Vừa xong' : (info.status === 'used' ? 'Đã dùng lúc ' + info.usedAt : 'Hết hạn ' + info.end)}</div></div>`
-      : `<div class="kv"><div><span>Mã đã nhập</span><b class="mono">${code || '(trống)'}</b></div><div><span>Kết quả</span>Không tìm thấy</div></div>`;
+      : `<div class="kv"><div><span>Mã đã nhập</span><b class="mono">${code || '(trống)'}</b></div><div><span>Kết quả</span>Không hợp lệ</div></div>`;
     $('resBtn').textContent = ok ? 'Hoàn tất & xác nhận mã khác' : 'Đóng & nhập lại';
     bootstrap.Modal.getOrCreateInstance($('resultModal')).show();
   }
 
-  function redeem(code) {
+  const LOI = [
+    ['Khong tim thay ma', 'Mã không tồn tại. Vui lòng kiểm tra lại.'],
+    ['Ma khong thuoc cua hang', 'Mã không thuộc cửa hàng của bạn.'],
+    ['Ma da duoc su dung', 'Mã này đã được sử dụng trước đó, không thể dùng lần 2.'],
+    ['het han giu cho', 'Mã đã hết hạn giữ chỗ, không thể áp dụng.'],
+    ['khong con hieu luc', 'Mã không còn hiệu lực.'],
+    ['Cua hang chua duoc duyet', 'Cửa hàng chưa được duyệt.'],
+    ['Can dang nhap', 'Bạn cần đăng nhập bằng tài khoản đối tác.'],
+    ['Chi tai khoan doi tac', 'Chỉ tài khoản đối tác mới xác nhận được mã.'],
+  ];
+  const dichLoi = (m) => (LOI.find(([k]) => (m || '').includes(k)) || [0, 'Có lỗi xảy ra. Vui lòng thử lại.'])[1];
+
+  async function redeem(code) {
     code = code.trim().toUpperCase();
-    const info = CODES[code];
-    if (!info) return showResult(false, code, null, 'Mã không tồn tại hoặc không thuộc cửa hàng của bạn. Vui lòng kiểm tra lại.');
-    if (info.status === 'used') return showResult(false, code, info, 'Mã này đã được sử dụng trước đó, không thể dùng lần 2.');
-    if (info.status === 'expired') return showResult(false, code, info, 'Voucher đã hết hạn, không thể áp dụng.');
-    info.status = 'used'; info.usedAt = 'vừa xong';                       // mã chuyển "đã dùng"
-    recent.unshift({ name: info.name, initials: 'HG', voucher: info.voucher, code, time: 'Vừa xong' });
+    const { supabase } = await import('../../js/supabase-config.js');
+    const { data: ma, error } = await supabase.rpc('xac_nhan_ma', {
+      p_ma_code: code, p_tong_hoa_don: null, p_so_tien_tiet_kiem: null,
+    });
+    if (error) return showResult(false, code, null, dichLoi(error.message));
+    const { data: v } = await supabase.from('voucher').select('tieu_de').eq('voucher_id', ma.voucher_id).maybeSingle();
+    const info = { voucher: v ? v.tieu_de : '', name: 'Cư dân', area: '—' };
+    recent.unshift({ name: info.name, initials: 'CD', voucher: info.voucher, code, time: 'Vừa xong' });
     $('todayCount').textContent = +$('todayCount').textContent + 1;
-    renderRecent(); showResult(true, code, info);
+    renderRecent();
+    showResult(true, code, info);
   }
 
   $('redeemForm').addEventListener('submit', (e) => { e.preventDefault(); redeem($('code').value); });
   $('camBtn').addEventListener('click', () => CDD.toast('Demo: bản thật dùng thư viện quét QR, mã quét được sẽ tự điền vào ô bên dưới.'));
   renderRecent();
 
-  const r = new URLSearchParams(location.search).get('result');
-  if (r === 'ok') redeem('CDD-HG2026-001');
-  if (r === 'fail') { $('code').value = 'CDD-HG2026-009'; redeem('CDD-HG2026-009'); }
 </script>
 </body>
 </html>
