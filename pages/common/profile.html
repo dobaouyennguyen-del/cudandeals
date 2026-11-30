@@ -76,7 +76,10 @@
 <script type="module">
   import { supabase } from "../../js/supabase-config.js";
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  const role = document.body.dataset.role;
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: hs } = await supabase.from('nguoi_dung')
+    .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id').eq('user_id', user.id).single();
+  const role = { cu_dan: 'resident', doi_tac: 'partner', ban_quan_ly: 'admin' }[hs.vai_tro];
   const ACC = {
     resident: { ini: 'HG', name: 'Hoàng Giang', phone: '0912 345 678', email: 'hoanggiang@gmail.com', tag: '<i class="bi bi-house-heart"></i>Cư dân · Khu dân cư Sunrise',
       title: 'Hồ sơ cá nhân', sub: 'Thông tin tài khoản cư dân của bạn.',
@@ -88,18 +91,43 @@
       title: 'Tài khoản & mật khẩu', sub: 'Tài khoản quản trị do hệ thống cấp sẵn.',
       noti: [['Hồ sơ đối tác mới cần duyệt', true], ['Voucher mới cần duyệt', true]] },
   }[role] || {};
+  ACC.name = hs.ho_ten || ''; ACC.phone = hs.so_dien_thoai || ''; ACC.email = user.email;
+  const chuDau = (ten) => ten.trim().split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase() || '?';
+  ACC.khu = hs.khu_dan_cu_id || '';
+  ACC.ini = chuDau(ACC.name);
   $('pgTitle').textContent = ACC.title; $('pgSub').innerHTML = ACC.sub;
   $('avTxt').textContent = ACC.ini; $('pName').textContent = $('fName').value = ACC.name; $('pRole').innerHTML = ACC.tag;
   $('fPhone').value = ACC.phone; $('fEmail').value = ACC.email;
   if (role === 'partner') { $('av').style.background = 'var(--accent)'; $('fPhone').required = true; $('phoneReq').classList.remove('d-none'); }
-  if (role === 'resident') $('fArea').innerHTML = D.areas.map(a => `<option>${a.name}</option>`).join(''); else $('areaWrap').remove();
+  if (role === 'resident') {
+    const { data: khu } = await supabase.from('khu_dan_cu').select('khu_dan_cu_id, ten_khu').order('ten_khu');
+    (khu || []).forEach(k => $('fArea').add(new Option(k.ten_khu, k.khu_dan_cu_id)));
+    $('fArea').value = ACC.khu;
+    const tenKhu = $('fArea').selectedOptions[0]?.text;
+    if (tenKhu) $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu;
+  } else $('areaWrap').remove();
   $('notiSettings').innerHTML = ACC.noti.map(([t, on], i) => `<div class="set-row ${i ? '' : 'pt-0'}"><label for="n${i}" class="mb-0">${t}</label>
     <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="n${i}" ${on ? 'checked' : ''}></div></div>`).join('');
-  $('cancelBtn').onclick = () => { $('fName').value = ACC.name; $('fPhone').value = ACC.phone; document.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid')); };
-  $('infoForm').addEventListener('submit', (e) => {
+  $('cancelBtn').onclick = () => { $('fName').value = ACC.name; $('fPhone').value = ACC.phone; if (role === 'resident') $('fArea').value = ACC.khu; document.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid')); };
+  $('infoForm').addEventListener('submit', async (e) => {
     e.preventDefault(); let ok = true;
     ['fName', 'fPhone'].forEach(id => { const bad = $(id).required && !$(id).value.trim(); $(id).classList.toggle('is-invalid', bad); if (bad) ok = false; });
-    if (ok) { $('pName').textContent = $('fName').value; CDD.toast('Đã lưu thông tin tài khoản'); }
+    if (!ok) return;
+    const nut = $('infoForm').querySelector('[type=submit]'); nut.disabled = true;
+    const capNhat = { ho_ten: $('fName').value.trim(), so_dien_thoai: $('fPhone').value.trim() || null };
+    if (role === 'resident') capNhat.khu_dan_cu_id = $('fArea').value || null;
+    const { error } = await supabase.from('nguoi_dung').update(capNhat).eq('user_id', user.id);
+    nut.disabled = false;
+    if (error) { CDD.toast('Không lưu được thông tin. Vui lòng thử lại sau'); return; }
+    ACC.name = capNhat.ho_ten; ACC.phone = capNhat.so_dien_thoai || ''; ACC.khu = capNhat.khu_dan_cu_id || '';
+    $('pName').textContent = ACC.name; $('avTxt').textContent = chuDau(ACC.name);
+    const hop = document.querySelector('.cdd-user');
+    if (hop) {
+      hop.querySelector('.name').textContent = ACC.name; hop.querySelector('.cdd-avatar').textContent = chuDau(ACC.name);
+      const tenKhu = role === 'resident' && $('fArea').selectedOptions[0]?.text;
+      if (tenKhu) { hop.querySelector('.meta').textContent = tenKhu; $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu; }
+    }
+    CDD.toast('Đã lưu thông tin tài khoản');
   });
   CDD.pwMeter($('pw1'));
   $('pwForm').addEventListener('submit', async (e) => {
