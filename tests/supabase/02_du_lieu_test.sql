@@ -1,6 +1,6 @@
 -- Dữ liệu cho dự án Supabase TEST (không chạy trên dự án thật của nhóm).
 -- Trước khi chạy: Authentication > Users > Add user > Create new user (bật Auto Confirm User) cho hai email:
---   cudan.test@example.com  (cư dân dùng để chạy E2E, đặt mật khẩu tùy ý và ghi vào tests/.env.test)
+--   cudan.test@example.com  (cư dân dùng để chạy E2E, đặt mật khẩu tùy ý và ghi vào .env.test ở thư mục gốc dự án)
 --   doitac.test@example.com (chủ cửa hàng test, mật khẩu tùy ý)
 -- Sau đó dán file này vào SQL Editor và Run.
 

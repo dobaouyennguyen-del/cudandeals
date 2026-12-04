@@ -111,7 +111,12 @@ assets/img/                                 Ảnh minh họa
 
 ## Kiểm thử
 
-Bộ kiểm thử gồm 13 ca: 6 unit, 6 integration và 1 E2E. Kế hoạch, bảng ca, kết quả và lỗi nằm trong `docs/TEST_PLAN.md`, `docs/TEST_CASES.md`, `docs/test-results.txt` và `docs/BUGS.md`.
+Bộ kiểm thử gồm 13 trường hợp: 6 unit, 6 integration và 1 E2E. Các tài liệu kiểm thử được lưu trong thư mục `docs/`:
+
+- [Kế hoạch kiểm thử](docs/TEST_PLAN.md)
+- [Bảng trường hợp kiểm thử](docs/TEST_CASES.md)
+- [Kết quả chạy test](docs/test-results.txt)
+- [Danh sách lỗi](docs/BUGS.md)
 
 Yêu cầu Node 22.15 trở lên (nhóm dùng Node 24). Cài thư viện và trình duyệt cho E2E một lần:
 
@@ -128,4 +133,4 @@ npm test
 
 Unit và integration chạy ngay, integration dùng PostgreSQL tạm trong bộ nhớ (PGlite), không dùng database của dự án. Test E2E (TC-13) cần một dự án Supabase test riêng. Chạy `tests/supabase/01_thiet_lap.sql` rồi `tests/supabase/02_du_lieu_test.sql` trong SQL Editor của dự án đó, sau đó tạo file `.env.test` ở thư mục gốc theo mẫu `tests/env.example`. Không có `.env.test` thì TC-13 được bỏ qua. Test từ chối chạy trên dự án Supabase đang dùng trong `js/supabase-config.js`.
 
-Kết quả hiện tại: 12 đạt, 1 lỗi. TC-06 đỏ có chủ đích vì ghi nhận BUG-01 (xem `docs/BUGS.md`).
+Trong lần chạy ngày 04/12/2026, nhóm thực hiện 13 trường hợp kiểm thử, trong đó 12 đạt (Pass) và 1 không đạt (Fail). TC-06 phát hiện lỗi hiển thị thời điểm sử dụng mã trong Ví voucher. Chi tiết được ghi nhận trong [docs/BUGS.md](docs/BUGS.md).
