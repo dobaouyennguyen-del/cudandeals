@@ -4,6 +4,8 @@
      Staging, localhost và bản sao khác không gửi, để số liệu
      chỉ gồm người dùng thật.
    - Được nạp từ js/layout.js nên mọi trang đều có.
+   - Bỏ qua lỗi do tiện ích trình duyệt của người dùng gây ra
+     (đường dẫn chrome-extension://...) và lỗi không có nội dung.
    - Gọi window.cddBaoLoi('ten_noi_xay_ra', loi) để báo lỗi đã bắt
      bằng try/catch. Lỗi chưa bắt được ghi nhận tự động.
    ========================================================== */
@@ -31,6 +33,8 @@
   s.src = 'https://www.googletagmanager.com/gtag/js?id=' + MA_DO;
   document.head.appendChild(s);
 
+  const TU_TIEN_ICH = /(chrome|moz|safari|safari-web)-extension:\/\//;
+
   let daBao = 0;
   function guiLoi(noiXayRa, thongBao, tep, dong) {
     if (daBao >= TOI_DA_LOI_MOI_TRANG) return;
@@ -50,11 +54,14 @@
 
   window.addEventListener('error', function (e) {
     if (!e.message) return;
+    if (TU_TIEN_ICH.test(e.filename || '')) return;
     guiLoi('window.onerror', e.message, e.filename, e.lineno);
   });
 
   window.addEventListener('unhandledrejection', function (e) {
     const r = e.reason;
+    if (r === undefined || r === null || r === '') return;
+    if (TU_TIEN_ICH.test((r && r.stack) || '')) return;
     guiLoi('unhandledrejection', r && r.message ? r.message : r);
   });
 })();
