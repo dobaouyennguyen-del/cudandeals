@@ -57,3 +57,20 @@ test('TC-17 Mỗi trang chỉ gửi tối đa 5 sự kiện app_error',()=>{
   for(let i=0;i<20;i++)win.cddBaoLoi('taiVi',new Error('loi '+i))
   assert.equal(sukien(win).length,5)
 })
+
+test('TC-18 Bỏ qua lỗi do tiện ích trình duyệt gây ra',()=>{
+  const {win,handlers}=chay('cudandeals.vercel.app')
+  handlers.error({message:'Unexpected token',filename:'chrome-extension://abcdef/content.js',lineno:1})
+  handlers.error({message:'Unexpected token',filename:'moz-extension://abcdef/content.js',lineno:1})
+  handlers.unhandledrejection({reason:{message:'Loi tien ich',stack:'Error: Loi tien ich\n    at chrome-extension://abcdef/onboarding.js:48:5'}})
+  assert.equal(sukien(win).length,0)
+})
+
+test('TC-19 Bỏ qua promise bị từ chối không có nội dung',()=>{
+  const {win,handlers}=chay('cudandeals.vercel.app')
+  handlers.unhandledrejection({reason:undefined})
+  handlers.unhandledrejection({reason:null})
+  assert.equal(sukien(win).length,0)
+  handlers.unhandledrejection({reason:new Error('Loi that cua ung dung')})
+  assert.equal(sukien(win).length,1)
+})
