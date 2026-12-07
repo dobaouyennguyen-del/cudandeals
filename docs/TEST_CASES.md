@@ -1,6 +1,6 @@
 # Bảng trường hợp kiểm thử CuDanDeals
 
-Kết quả chạy ngày 4/12/2026 bằng `npm test`: 12 Pass, 1 Fail. Mỗi ca tự tạo dữ liệu riêng nên chạy độc lập.
+Kết quả chạy ngày 4/12/2026 bằng `npm test`: 12 Pass, 1 Fail (TC-06). TC-06 được chạy lại ngày 7/12/2026 sau khi sửa BUG-01 và đạt (CI xanh trên Pull Request #3). Mỗi ca tự tạo dữ liệu riêng nên chạy độc lập.
 
 **Giải thích tên dùng trong bảng**
 
@@ -15,7 +15,7 @@ Kết quả chạy ngày 4/12/2026 bằng `npm test`: 12 Pass, 1 Fail. Mỗi ca 
 |TC-03|Nhận mã|Unit|Phân vùng tương đương|Không cần database|Thông báo lỗi "Ban dang giu toi da 10 ma chua dung"|Gọi dichLoi|Hiển thị "Bạn đang giữ tối đa 10 mã chưa dùng. Hãy dùng hoặc trả bớt mã."|Đúng như mong đợi|Pass|
 |TC-04|Nhận mã|Unit|Giá trị biên|Một dòng voucher bất kỳ|Số lượt còn lại bằng 0|Gọi chuyenVoucher|Trường left bằng 0, không bị trống hay âm|left bằng 0|Pass|
 |TC-05|Trả mã|Unit|Phân vùng tương đương|Ví giả lập có đúng một mã|Mã ở trạng thái da_tra|Gọi taiVi|Mã không xuất hiện trong cả ba danh sách chưa dùng, đã dùng, hết hạn|Cả ba danh sách đều trống|Pass|
-|TC-06|Xác nhận mã|Unit|Phân vùng tương đương|Ví giả lập có một mã đã dùng|Trạng thái da_dung, thoi_diem_dung là 14:30 ngày 18/10/2026 (giờ Việt Nam)|Gọi taiVi, đọc usedAt của mã đầu tiên|usedAt là "14:30 · 18/10/2026"|usedAt là chuỗi rỗng (lỗi BUG-01)|Fail|
+|TC-06|Xác nhận mã|Unit|Phân vùng tương đương|Ví giả lập có một mã đã dùng|Trạng thái da_dung, thoi_diem_dung là 14:30 ngày 18/10/2026 (giờ Việt Nam)|Gọi taiVi, đọc usedAt của mã đầu tiên|usedAt là "14:30 · 18/10/2026"|Ngày 4/12: usedAt là chuỗi rỗng (lỗi BUG-01). Ngày 7/12 sau khi sửa: usedAt là "14:30 · 18/10/2026"|Pass (đã sửa BUG-01)|
 |TC-07|Nhận mã|Integration|Giá trị biên|Một cư dân, 11 voucher, mỗi voucher còn 1 lượt|Nhận 10 mã khác nhau, rồi thử nhận mã thứ 11 (quy định tối đa 10 mã chưa dùng)|Gọi nhan_ma 11 lần|Mã thứ 10 nhận được. Mã thứ 11 bị từ chối với thông báo chứa "toi da 10". Database có đúng 10 mã chưa dùng|Nhận được mã thứ 10, mã thứ 11 bị từ chối, database giữ đúng 10 mã chưa dùng|Pass|
 |TC-08|Trả mã|Integration|Chuyển trạng thái|Voucher còn 1 lượt, cư dân đã nhận mã còn hạn (lượt còn lại là 0)|Mã còn hạn|Gọi tra_ma, đọc lại bảng ma_uu_dai và luot_con_lai|Mã chuyển sang da_tra. Lượt còn lại tăng từ 0 lên 1|Mã chuyển sang da_tra, lượt còn lại tăng từ 0 lên 1|Pass|
 |TC-09|Trả mã|Integration|Giá trị biên|Cư dân đã nhận một mã|Hạn giữ chỗ vừa bằng thời điểm hiện tại|Đặt han_giu_cho bằng now() rồi gọi tra_ma|Bị từ chối với thông báo chứa "het han giu cho". Mã không thành da_tra. Lượt còn lại là 1 vì mã đã hết hạn giữ|Hệ thống từ chối trả mã đã hết hạn giữ chỗ, mã không thành da_tra, lượt còn lại bằng 1|Pass|
