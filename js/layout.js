@@ -13,6 +13,10 @@
   const SELF = document.currentScript.src;   // địa chỉ đầy đủ của layout.js (dùng để import supabase-config.js)
   window.CDD_ROOT = ROOT;   // dùng cho components.js (đường dẫn ảnh, link)
 
+  const ga = document.createElement('script');   // Google Analytics + ghi nhận lỗi (chỉ chạy trên Production)
+  ga.src = ROOT + 'js/analytics.js';
+  document.head.appendChild(ga);
+
   const NAV = {
     // Khách chưa đăng nhập: menu trỏ tới các phần trong trang chủ
     public: [
