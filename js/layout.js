@@ -161,30 +161,62 @@
   // ---- Nạp tên người dùng thật từ Supabase và xử lý Đăng xuất ----
   const nap = () => import(new URL('supabase-config.js', SELF).href);
 
-  if (!isAuth && role !== 'public') {
-    nap().then(async ({ supabase }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: hs } = await supabase.from('nguoi_dung')
-        .select('ho_ten, khu_dan_cu_id').eq('user_id', user.id).single();
-      if (!hs) return;
-      const box = document.querySelector('.cdd-user');
-      if (!box) return;
-      const ten = hs.ho_ten || '';
-      box.querySelector('.name').textContent = ten;
-      box.querySelector('.cdd-avatar').textContent =
-        ten.split(' ').slice(-2).map(x => x[0] || '').join('').toUpperCase();
-      if (role === 'resident' && hs.khu_dan_cu_id) {
-        const { data: kv } = await supabase.from('khu_dan_cu')
-          .select('ten_khu').eq('khu_dan_cu_id', hs.khu_dan_cu_id).single();
-        if (kv) box.querySelector('.meta').textContent = kv.ten_khu;
+  const KHOA_HO_SO = 'cdd_ho_so_header';
+  const chuVietTat = (ten) => ten.split(' ').slice(-2).map(x => x[0] || '').join('').toUpperCase();
+
+  // Mã người dùng trong phiên đăng nhập Supabase đã lưu trên máy (đọc đồng bộ, không gọi mạng)
+  const idPhienTrenMay = () => {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const khoa = localStorage.key(i);
+        if (/^sb-.+-auth-token$/.test(khoa)) return JSON.parse(localStorage.getItem(khoa))?.user?.id || null;
       }
+    } catch (_) {}
+    return null;
+  };
+
+  const hienHoSo = (ten, khu) => {
+    const box = document.querySelector('.cdd-user');
+    if (!box || !ten) return;
+    box.querySelector('.name').textContent = ten;
+    box.querySelector('.cdd-avatar').textContent = chuVietTat(ten);
+    if (role === 'resident' && khu) box.querySelector('.meta').textContent = khu;
+  };
+
+  if (!isAuth && role !== 'public') {
+    // Hiện ngay tên đã lưu của lần tải trước, chỉ khi đúng người đang đăng nhập; Supabase vẫn xác minh và cập nhật bên dưới
+    try {
+      const dem = JSON.parse(sessionStorage.getItem(KHOA_HO_SO));
+      if (dem && dem.userId === idPhienTrenMay() && dem.vaiTro === role) hienHoSo(dem.ten, dem.khu);
+    } catch (_) {}
+
+    nap().then(async ({ supabase }) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) { sessionStorage.removeItem(KHOA_HO_SO); return; }
+      let { data: hs, error } = await supabase.from('nguoi_dung')
+        .select('ho_ten, khu_dan_cu_id, khu_dan_cu(ten_khu)').eq('user_id', user.id).single();
+      if (error) {
+        ({ data: hs } = await supabase.from('nguoi_dung')
+          .select('ho_ten, khu_dan_cu_id').eq('user_id', user.id).single());
+        if (hs && hs.khu_dan_cu_id) {
+          const { data: kv } = await supabase.from('khu_dan_cu')
+            .select('ten_khu').eq('khu_dan_cu_id', hs.khu_dan_cu_id).single();
+          if (kv) hs.khu_dan_cu = kv;
+        }
+      }
+      if (!hs) return;
+      const ten = hs.ho_ten || '';
+      const khu = hs.khu_dan_cu?.ten_khu || '';
+      hienHoSo(ten, khu);
+      try { sessionStorage.setItem(KHOA_HO_SO, JSON.stringify({ userId: user.id, vaiTro: role, ten, khu })); } catch (_) {}
     }).catch(() => {});
   }
 
   document.querySelectorAll('[data-dang-xuat]').forEach(a =>
     a.addEventListener('click', async (e) => {
       e.preventDefault();
+      try { sessionStorage.removeItem(KHOA_HO_SO); } catch (_) {}
       try { const { supabase } = await nap(); await supabase.auth.signOut(); } catch (_) {}
       location.href = a.href;
     }));
