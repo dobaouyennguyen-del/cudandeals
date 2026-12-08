@@ -12,7 +12,7 @@ as $$
 begin
   -- Chi khi voucher vua chuyen sang dang_chay (duoc duyet)
   if new.trang_thai = 'dang_chay'
-     and old.trang_thai is distinct from 'dang_chay' then
+     and old.trang_thai = 'cho_duyet' then
     insert into public.thong_bao (nguoi_nhan_id, loai, noi_dung, lien_ket)
     select nd.user_id,
         'voucher_moi',
