@@ -50,10 +50,10 @@ begin
   if v_voucher.trang_thai <> 'dang_chay' then
     raise exception 'Voucher hien khong nhan duoc' using errcode = 'P0001';
   end if;
-  if v_voucher.ngay_bat_dau is not null and current_date < v_voucher.ngay_bat_dau then
+  if v_voucher.ngay_bat_dau is not null and (now() at time zone 'Asia/Ho_Chi_Minh')::date < v_voucher.ngay_bat_dau then
     raise exception 'Voucher chua den ngay ap dung' using errcode = 'P0001';
   end if;
-  if v_voucher.ngay_ket_thuc is not null and current_date > v_voucher.ngay_ket_thuc then
+  if v_voucher.ngay_ket_thuc is not null and (now() at time zone 'Asia/Ho_Chi_Minh')::date > v_voucher.ngay_ket_thuc then
     raise exception 'Voucher da het han' using errcode = 'P0001';
   end if;
 
