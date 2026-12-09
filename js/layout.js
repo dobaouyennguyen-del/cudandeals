@@ -212,8 +212,9 @@
 
   const KHOA_HO_SO = 'cdd_ho_so_header';
 
+  // Chữ cái đầu của hai từ đầu tiên (cùng cách với hienNguoiDung trong js/phien.js, để ảnh đại diện không đổi giữa các trang)
   const chuVietTat = (ten) =>
-    ten.split(' ').slice(-2).map(x => x[0] || '').join('').toUpperCase();
+    ten.split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
   // Mã người dùng trong phiên đăng nhập Supabase
   const idPhienTrenMay = () => {
@@ -292,8 +293,18 @@
 
       if (!hs) return;
 
-      const ten = hs.ho_ten || '';
+      let ten = hs.ho_ten || '';
       const khu = hs.khu_dan_cu?.ten_khu || '';
+
+      // Đối tác: các trang đã nối dữ liệu thật hiện tên cửa hàng ở thanh đầu, nên trang nào cũng dùng tên cửa hàng để khỏi nhảy tên
+      if (role === 'partner') {
+        const { data: ch } = await supabase
+          .from('cua_hang')
+          .select('ten_cua_hang')
+          .eq('chu_so_huu_id', user.id)
+          .maybeSingle();
+        if (ch?.ten_cua_hang) ten = ch.ten_cua_hang;
+      }
 
       hienHoSo(ten, khu);
 

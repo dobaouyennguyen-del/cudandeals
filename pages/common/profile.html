@@ -80,6 +80,13 @@
   const { data: hs } = await supabase.from('nguoi_dung')
     .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id').eq('user_id', user.id).single();
   const role = { cu_dan: 'resident', doi_tac: 'partner', ban_quan_ly: 'admin' }[hs.vai_tro];
+  // Thanh trên cùng lấy vai trò từ ?role= trên đường dẫn. Nếu lệch vai trò thật của tài khoản thì chuyển lại cho khớp
+  // (vd quản lý mở trang không có ?role= sẽ thấy giao diện cư dân)
+  if (role && (new URLSearchParams(location.search).get('role') || 'resident') !== role) {
+    const q = new URLSearchParams(location.search); q.set('role', role);
+    location.replace(location.pathname + '?' + q.toString());
+    await new Promise(() => {});   // dừng mã của trang trong lúc trình duyệt chuyển trang
+  }
   const ACC = {
     resident: { ini: 'HG', name: 'Hoàng Giang', phone: '0912 345 678', email: 'hoanggiang@gmail.com', tag: '<i class="bi bi-house-heart"></i>Cư dân · Khu dân cư Sunrise',
       title: 'Hồ sơ cá nhân', sub: 'Thông tin tài khoản cư dân của bạn.',
