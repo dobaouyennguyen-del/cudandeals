@@ -213,6 +213,8 @@
   const fmtT = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   function refreshCounts() { document.querySelectorAll('[data-count]').forEach(el => el.textContent = WALLET[el.dataset.count].length); }
   function removeUnused(code) { WALLET.unused = WALLET.unused.filter(x => x.code !== code); refreshCounts(); show('unused'); }
+  function removeSaved(id) { WALLET.saved = WALLET.saved.filter(x => x.v !== id); refreshCounts(); show('saved'); }
+  window.removeSaved = removeSaved;  
   function openCode(id, code) {
     const w = WALLET.unused.find(x => x.code === code);
     CDD.showCode(id, code, { maId: w.maId, heldUntil: fmtT(new Date(Date.now() + w.holdLeft * 3600000)), onReturn: (_, c) => removeUnused(c) });
