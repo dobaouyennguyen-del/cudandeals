@@ -392,4 +392,20 @@
       location.href = a.href;
     })
   );
+  // Tải trước trang khi người dùng rê chuột / chạm vào liên kết menu, để lúc bấm trang hiện nhanh hơn
+  const daTaiTruoc = new Set();
+  const taiTruoc = (e) => {
+    const a = e.target.closest && e.target.closest('.cdd-header a[href], .cdd-footer a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('data-dang-xuat')) return;
+    let u;
+    try { u = new URL(a.href, location.href); } catch (_) { return; }
+    u.hash = '';
+    if (u.origin !== location.origin || u.href === location.href.split('#')[0] || daTaiTruoc.has(u.href)) return;
+    daTaiTruoc.add(u.href);
+    const l = document.createElement('link');
+    l.rel = 'prefetch'; l.href = u.href; l.as = 'document';
+    document.head.appendChild(l);
+  };
+  document.addEventListener('mouseover', taiTruoc, { passive: true });
+  document.addEventListener('touchstart', taiTruoc, { passive: true });
 })();

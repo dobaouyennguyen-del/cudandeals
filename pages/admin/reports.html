@@ -20,26 +20,20 @@
   <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div><h1>Báo cáo & thống kê</h1><p>Hiệu quả voucher trên toàn hệ thống.</p></div>
     <div class="d-flex gap-2">
-      <select class="form-select w-auto" style="min-height:44px" aria-label="Khoảng thời gian"><option>30 ngày qua</option><option>7 ngày qua</option><option>90 ngày qua</option></select>
-      <select class="form-select w-auto" style="min-height:44px" aria-label="Khu dân cư"><option>Tất cả khu dân cư</option><option>Khu dân cư Sunrise</option><option>Khu dân cư Green Park</option><option>Khu dân cư Riverside</option></select>
+      <select class="form-select w-auto" id="kySel" style="min-height:44px" aria-label="Khoảng thời gian"><option value="30">30 ngày qua</option><option value="7">7 ngày qua</option><option value="90">90 ngày qua</option></select>
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Voucher đang chạy<span class="ic ic-blue"><i class="bi bi-ticket-perforated"></i></span></div><div class="num">156</div><div class="sub"><span class="text-success fw-semibold">+12</span> so với kỳ trước</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt nhận mã<span class="ic ic-orange"><i class="bi bi-download"></i></span></div><div class="num">1.482</div><div class="sub"><span class="text-success fw-semibold">+18%</span> so với kỳ trước</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt đã dùng<span class="ic ic-green"><i class="bi bi-check2-circle"></i></span></div><div class="num">892</div><div class="sub">Tỷ lệ sử dụng 60%</div></div></div>
-    <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Đánh giá TB<span class="ic ic-amber"><i class="bi bi-star"></i></span></div><div class="num">4.7</div><div class="sub">Từ 340 đánh giá</div></div></div>
-  </div>
+  <div class="row g-3 mb-4" id="kpis"></div>
 
   <div class="row g-4 mb-4">
     <div class="col-lg-8"><div class="cdd-card h-100">
-      <div class="chart-head"><div><h2>Lượt nhận mã và đã dùng theo tuần</h2><p>8 tuần gần nhất · toàn hệ thống</p></div><button class="link-btn" data-bs-toggle="collapse" data-bs-target="#t1">Xem dạng bảng</button></div>
+      <div class="chart-head"><div><h2>Lượt nhận mã và đã dùng theo tuần</h2><p>8 tuần gần nhất · toàn hệ thống · tuần tính lùi từ hôm nay</p></div><button class="link-btn" data-bs-toggle="collapse" data-bs-target="#t1">Xem dạng bảng</button></div>
       <div class="chart-box"><canvas id="c1" role="img" aria-label="Biểu đồ đường lượt nhận mã và đã dùng theo tuần"></canvas></div>
       <div class="collapse mt-3" id="t1"></div>
     </div></div>
     <div class="col-lg-4"><div class="cdd-card h-100">
-      <div class="chart-head"><div><h2>Lượt dùng theo ngành hàng</h2><p>30 ngày qua</p></div><button class="link-btn" data-bs-toggle="collapse" data-bs-target="#t2">Bảng</button></div>
+      <div class="chart-head"><div><h2>Lượt dùng theo ngành hàng</h2><p id="subNganh">30 ngày qua</p></div><button class="link-btn" data-bs-toggle="collapse" data-bs-target="#t2">Bảng</button></div>
       <div class="chart-box"><canvas id="c2" role="img" aria-label="Biểu đồ cột ngang lượt dùng theo ngành hàng"></canvas></div>
       <div class="collapse mt-3" id="t2"></div>
     </div></div>
@@ -64,21 +58,45 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="../../js/charts.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  const weeks = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
-  const recv = [120, 145, 160, 152, 188, 205, 240, 272], used = [70, 88, 96, 101, 112, 130, 141, 154];
-  CDDChart.line($('c1'), weeks, [{ label: 'Nhận mã', data: recv }, { label: 'Đã dùng', data: used }]);
-  CDDChart.table($('t1'), ['Tuần', 'Nhận mã', 'Đã dùng'], weeks.map((w, i) => [w, recv[i], used[i]]));
-  const cats = [['Ẩm thực', 312], ['Cà phê & Đồ uống', 268], ['Siêu thị', 132], ['Spa & Làm đẹp', 84], ['Thể thao & Gym', 58], ['Giáo dục', 22], ['Sửa chữa', 16]];
-  CDDChart.bar($('c2'), cats.map(c => c[0]), cats.map(c => c[1]), { horizontal: true, label: 'Lượt dùng' });
-  CDDChart.table($('t2'), ['Ngành hàng', 'Lượt dùng'], cats);
-  CDDChart.bar($('c3'), D.areas.map(a => a.name.replace('Khu dân cư ', '')), D.areas.map(a => a.residents), { horizontal: true, label: 'Cư dân' });
-  CDDChart.table($('t3'), ['Khu dân cư', 'Cư dân'], D.areas.map(a => [a.name, a.residents]));
-  const topPartners = [['Sunrise Coffee & Tea', 245, 150, 4.8], ['Phở Bò Gia Truyền', 210, 142, 4.9], ['Tiệm Bánh Mì Artisan', 180, 118, 4.7], ['GreenMart Siêu Thị Sạch', 160, 96, 4.7], ['An Nhiên Spa', 92, 61, 4.9]];
-  $('top').innerHTML = topPartners.map((t, i) => `<tr><td class="fw-bold text-muted-2">${i + 1}</td><td class="fw-semibold">${t[0]}</td><td class="text-end">${t[1]}</td><td class="text-end fw-semibold">${t[2]}</td><td class="text-end"><i class="bi bi-star-fill text-warning"></i> ${t[3]}</td></tr>`).join('');
+<script type="module">
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, anToan } from '../../js/phien.js';
+  import { layDuLieuHeThong, tongHopHeThong } from '../../js/api-ban-quan-ly.js';
+
+  const $ = (id) => document.getElementById(id);
+  const so = (n) => Number(n).toLocaleString('vi-VN');
+  let DL = null, c1, c2, c3;
+
+  function ve() {
+    const soNgay = Number($('kySel').value), t = tongHopHeThong(DL, soNgay);
+    const kpi = [
+      ['Voucher đang chạy', so(t.voucherChay), t.voucherCho + ' voucher chờ duyệt', 'ic-blue', 'bi-ticket-perforated'],
+      ['Lượt nhận mã', so(t.nhan), soNgay + ' ngày qua', 'ic-orange', 'bi-download'],
+      ['Lượt đã dùng', so(t.dung), 'Tỷ lệ sử dụng ' + t.tiLe + '%', 'ic-green', 'bi-check2-circle'],
+      ['Đánh giá TB', t.soDanhGia ? t.saoTB.toFixed(1) : '—', t.soDanhGia ? 'Từ ' + so(t.soDanhGia) + ' đánh giá' : 'Chưa có đánh giá', 'ic-amber', 'bi-star'],
+    ];
+    $('kpis').innerHTML = kpi.map(([l, v, s, c, i]) => `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${v}</div><div class="sub">${s}</div></div></div>`).join('');
+
+    [c1, c2, c3].forEach(c => c && c.destroy());
+    c1 = CDDChart.line($('c1'), t.tuan, [{ label: 'Nhận mã', data: t.tuanNhan }, { label: 'Đã dùng', data: t.tuanDung }]);
+    CDDChart.table($('t1'), ['Tuần (bắt đầu từ)', 'Nhận mã', 'Đã dùng'], t.tuan.map((w, i) => [w, t.tuanNhan[i], t.tuanDung[i]]));
+    $('subNganh').textContent = soNgay + ' ngày qua';
+    const nganh = t.theoNganh.length ? t.theoNganh : [['Chưa có lượt dùng', 0]];
+    c2 = CDDChart.bar($('c2'), nganh.map(c => c[0]), nganh.map(c => c[1]), { horizontal: true, label: 'Lượt dùng' });
+    CDDChart.table($('t2'), ['Ngành hàng', 'Lượt dùng'], nganh);
+    c3 = CDDChart.bar($('c3'), t.cuDanTheoKhu.map(k => k[0].replace('Khu dân cư ', '')), t.cuDanTheoKhu.map(k => k[1]), { horizontal: true, label: 'Cư dân' });
+    CDDChart.table($('t3'), ['Khu dân cư', 'Cư dân'], t.cuDanTheoKhu);
+    $('top').innerHTML = t.top.map((x, i) => `<tr><td class="fw-bold text-muted-2">${i + 1}</td><td class="fw-semibold">${anToan(x.ten)}</td><td class="text-end">${x.nhan}</td><td class="text-end fw-semibold">${x.dung}</td><td class="text-end">${x.sao ? '<i class="bi bi-star-fill text-warning"></i> ' + x.sao.toFixed(1) : '<span class="small-2 text-muted-2">Chưa có</span>'}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="text-center text-muted-2 py-4">Chưa có đối tác nào được duyệt.</td></tr>';
+  }
+  $('kySel').addEventListener('change', ve);
+
+  (async () => {
+    const hoSo = await yeuCauVaiTro('ban_quan_ly');
+    hienNguoiDung(hoSo.ho_ten || 'Ban quản lý', 'Ban quản lý');
+    try { DL = await layDuLieuHeThong(90); ve(); }
+    catch (e) { $('top').innerHTML = `<tr><td colspan="5" class="text-center text-muted-2 py-4">${anToan(dichLoi(e))}</td></tr>`; }
+  })();
 </script>
 </body>
 </html>
