@@ -176,6 +176,7 @@ export async function taiDuLieuKhamPha() {
   D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id]));
   D.categories = categories;
   D.savedIds = luu.map((x) => x.voucher_id);
+  if (window.CDD && window.CDD.syncSaved) window.CDD.syncSaved(D.savedIds);
   return D;
 }
 
