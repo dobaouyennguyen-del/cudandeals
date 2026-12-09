@@ -121,6 +121,7 @@ export function chuyenVoucher(r, luot, khu = {}) {
     reviews: Number(r.so_danh_gia) || 0,
     hot: false,
     status: conNgay < 0 ? 'expired' : 'active',
+    added: r.ngay_tao ? new Date(r.ngay_tao).getTime() : (r.created_at ? new Date(r.created_at).getTime() : 0),
   };
 }
 
