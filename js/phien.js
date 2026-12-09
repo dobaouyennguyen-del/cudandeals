@@ -53,7 +53,8 @@ export function hienNguoiDung(ten, moTa) {
   const u = document.querySelector('.cdd-header .cdd-user');
   if (!u || !ten) return;
   const chuCai = ten.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-  u.querySelector('.cdd-avatar').textContent = chuCai;
+  const av = u.querySelector('.cdd-avatar');
+  if (!av.querySelector('img')) av.textContent = chuCai;   // đã có ảnh đại diện thì giữ ảnh
   u.querySelector('.name').textContent = ten;
   if (moTa) u.querySelector('.meta').textContent = moTa;
 }

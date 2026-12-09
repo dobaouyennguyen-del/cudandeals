@@ -75,10 +75,11 @@
 <script src="../../js/components.js"></script>
 <script type="module">
   import { supabase } from "../../js/supabase-config.js";
+  import { taiAnhLen, xoaAnh, laDuongDanAnh } from "../../js/anh.js";
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
   const { data: { user } } = await supabase.auth.getUser();
   const { data: hs } = await supabase.from('nguoi_dung')
-    .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id').eq('user_id', user.id).single();
+    .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id, anh_dai_dien').eq('user_id', user.id).single();
   const role = { cu_dan: 'resident', doi_tac: 'partner', ban_quan_ly: 'admin' }[hs.vai_tro];
   // Thanh trên cùng lấy vai trò từ ?role= trên đường dẫn. Nếu lệch vai trò thật của tài khoản thì chuyển lại cho khớp
   // (vd quản lý mở trang không có ?role= sẽ thấy giao diện cư dân)
@@ -101,6 +102,33 @@
   ACC.name = hs.ho_ten || ''; ACC.phone = hs.so_dien_thoai || ''; ACC.email = user.email;
   const chuDau = (ten) => ten.trim().split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase() || '?';
   ACC.khu = hs.khu_dan_cu_id || '';
+  ACC.anh = hs.anh_dai_dien || '';
+  // Ảnh đại diện: chèn ảnh lên trên chữ viết tắt
+  const hienAnhDaiDien = (url) => {
+    let img = $('avImg');
+    if (!img) {
+      img = document.createElement('img'); img.id = 'avImg'; img.alt = '';
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';
+      $('av').prepend(img);
+    }
+    img.src = url; $('avTxt').style.visibility = 'hidden';
+  };
+  if (laDuongDanAnh(ACC.anh)) hienAnhDaiDien(ACC.anh);
+  $('av').querySelector('input[type=file]').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const url = await taiAnhLen(f, 'avatar');
+      const { error } = await supabase.from('nguoi_dung').update({ anh_dai_dien: url }).eq('user_id', user.id);
+      if (error) { console.error(error); xoaAnh(url); throw new Error('Không lưu được ảnh đại diện. Vui lòng thử lại sau.'); }
+      xoaAnh(ACC.anh); ACC.anh = url; hienAnhDaiDien(url);
+      // Thanh đầu: đối tác hiện logo cửa hàng nên không đổi; vai trò khác đổi ngay, và xóa bộ nhớ tạm để các trang khác đọc lại
+      const av = document.querySelector('.cdd-user .cdd-avatar');
+      if (av && role !== 'partner') { const i = document.createElement('img'); i.src = url; i.alt = ''; av.replaceChildren(i); }
+      try { sessionStorage.removeItem('cdd_ho_so_header'); } catch (_) {}
+      CDD.toast('Đã đổi ảnh đại diện');
+    } catch (err) { CDD.toast(err.message || 'Không đổi được ảnh đại diện'); }
+  });
   ACC.ini = chuDau(ACC.name);
   $('pgTitle').textContent = ACC.title; $('pgSub').innerHTML = ACC.sub;
   $('avTxt').textContent = ACC.ini; $('pName').textContent = $('fName').value = ACC.name; $('pRole').innerHTML = ACC.tag;
@@ -130,7 +158,7 @@
     $('pName').textContent = ACC.name; $('avTxt').textContent = chuDau(ACC.name);
     const hop = document.querySelector('.cdd-user');
     if (hop) {
-      hop.querySelector('.name').textContent = ACC.name; hop.querySelector('.cdd-avatar').textContent = chuDau(ACC.name);
+      hop.querySelector('.name').textContent = ACC.name; if (!hop.querySelector('.cdd-avatar img')) hop.querySelector('.cdd-avatar').textContent = chuDau(ACC.name);
       const tenKhu = role === 'resident' && $('fArea').selectedOptions[0]?.text;
       if (tenKhu) { hop.querySelector('.meta').textContent = tenKhu; $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu; }
     }
