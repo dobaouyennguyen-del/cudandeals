@@ -231,13 +231,24 @@
     return null;
   };
 
-  const hienHoSo = (ten, khu) => {
+  const laUrlAnh = (s) => /^https?:\/\//.test(s || '');
+
+  const hienHoSo = (ten, khu, anh) => {
     const box = document.querySelector('.cdd-user');
 
     if (!box || !ten) return;
 
     box.querySelector('.name').textContent = ten;
-    box.querySelector('.cdd-avatar').textContent = chuVietTat(ten);
+
+    const av = box.querySelector('.cdd-avatar');
+    if (laUrlAnh(anh)) {
+      const img = document.createElement('img');
+      img.src = anh;
+      img.alt = '';
+      av.replaceChildren(img);
+    } else {
+      av.textContent = chuVietTat(ten);
+    }
 
     if (role === 'resident' && khu) {
       box.querySelector('.meta').textContent = khu;
@@ -254,7 +265,7 @@
         dem.userId === idPhienTrenMay() &&
         dem.vaiTro === role
       ) {
-        hienHoSo(dem.ten, dem.khu);
+        hienHoSo(dem.ten, dem.khu, dem.anh);
       }
     } catch (_) {}
 
@@ -269,14 +280,14 @@
 
       let { data: hs, error } = await supabase
         .from('nguoi_dung')
-        .select('ho_ten, khu_dan_cu_id, khu_dan_cu(ten_khu)')
+        .select('ho_ten, anh_dai_dien, khu_dan_cu_id, khu_dan_cu(ten_khu)')
         .eq('user_id', user.id)
         .single();
 
       if (error) {
         ({ data: hs } = await supabase
           .from('nguoi_dung')
-          .select('ho_ten, khu_dan_cu_id')
+          .select('ho_ten, anh_dai_dien, khu_dan_cu_id')
           .eq('user_id', user.id)
           .single());
 
@@ -295,18 +306,20 @@
 
       let ten = hs.ho_ten || '';
       const khu = hs.khu_dan_cu?.ten_khu || '';
+      let anh = hs.anh_dai_dien || '';
 
       // Đối tác: các trang đã nối dữ liệu thật hiện tên cửa hàng ở thanh đầu, nên trang nào cũng dùng tên cửa hàng để khỏi nhảy tên
       if (role === 'partner') {
         const { data: ch } = await supabase
           .from('cua_hang')
-          .select('ten_cua_hang')
+          .select('ten_cua_hang, anh')
           .eq('chu_so_huu_id', user.id)
           .maybeSingle();
         if (ch?.ten_cua_hang) ten = ch.ten_cua_hang;
+        if (laUrlAnh(ch?.anh)) anh = ch.anh;   // đối tác: thanh đầu hiện logo cửa hàng
       }
 
-      hienHoSo(ten, khu);
+      hienHoSo(ten, khu, anh);
 
       try {
         sessionStorage.setItem(
@@ -315,7 +328,8 @@
             userId: user.id,
             vaiTro: role,
             ten,
-            khu
+            khu,
+            anh
           })
         );
       } catch (_) {}
