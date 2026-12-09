@@ -530,3 +530,14 @@ textarea.form-control { min-height: 110px; }
 .vcard-out { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); z-index: 2; display: inline-flex; gap: 6px; align-items: center;
   background: rgba(15,23,42,.78); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; padding: 7px 14px; border-radius: 8px; border: 2px solid rgba(255,255,255,.7); }
 .vcard.soldout .btn[disabled] { opacity: 1; color: var(--muted); background: #F1F5F9; border-color: #E2E8F0; cursor: not-allowed; }
+
+/* ---------- Chuyển trang mượt (View Transitions) ----------
+   Trình duyệt hỗ trợ (Chrome/Edge mới) giữ nguyên thanh đầu và chân trang,
+   chỉ làm mờ phần nội dung khi bấm sang trang khác. Trình duyệt khác tự bỏ qua. */
+@view-transition { navigation: auto; }
+.cdd-header { view-transition-name: cdd-header; }
+.cdd-footer { view-transition-name: cdd-footer; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

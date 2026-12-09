@@ -67,13 +67,15 @@
   function card(v, i) {
     const open = i === 0 && v.trang_thai === 'cho_duyet';
     const shopOk = v.cua_hang?.trang_thai_duyet === 'da_duyet';
+    // Database chỉ lưu tên file ảnh (vd coffee-service.jpg): ghép thư mục assets/img/; địa chỉ đầy đủ thì giữ nguyên
+    const duongAnh = (a) => /^(https?:|data:|\/|\.\.?\/)/.test(a) ? a : (window.CDD_ROOT || '../../') + 'assets/img/' + a;
     const hanOk = v.ngay_bat_dau && v.ngay_ket_thuc && v.ngay_ket_thuc >= v.ngay_bat_dau;
     const check = (ok, text) => `<li><i class="bi ${ok ? 'bi-check-circle-fill text-success' : 'bi-exclamation-circle-fill text-danger'} me-1"></i>${text}</li>`;
     let actions = '';
     if (v.trang_thai === 'cho_duyet') actions = `<button class="btn btn-light text-danger px-3" data-act="reject" data-id="${v.voucher_id}"><i class="bi bi-x-lg"></i>Từ chối</button>
       <button class="btn btn-success px-4" data-act="approve" data-id="${v.voucher_id}"><i class="bi bi-check-lg"></i>Duyệt & hiển thị</button>`;
     if (v.trang_thai === 'dang_chay') actions = `<button class="btn btn-light text-danger px-3" data-act="remove" data-id="${v.voucher_id}"><i class="bi bi-slash-circle"></i>Gỡ voucher</button>`;
-    const anh = v.anh ? `<img src="${anToan(v.anh)}" alt="">` : `<span class="d-grid rounded-3" style="width:64px;height:48px;place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-ticket-perforated"></i></span>`;
+    const anh = v.anh ? `<img src="${anToan(duongAnh(v.anh))}" alt="">` : `<span class="d-grid rounded-3" style="width:64px;height:48px;place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-ticket-perforated"></i></span>`;
     return `<div class="rv ${LOP[v.trang_thai] || ''}">
       <div class="rv-head" data-bs-toggle="collapse" data-bs-target="#b-${v.voucher_id}" aria-expanded="${open}">
         ${anh}
