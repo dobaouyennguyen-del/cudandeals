@@ -5,13 +5,20 @@
 window.CDD = (function () {
   const ROOT = window.CDD_ROOT || '';
   const IMG = ROOT + 'assets/img/';
-  const saved = new Set(['v1', 'v4']);         // demo: voucher đã lưu (FR-3.3)
-
+  const saved = new Set();                     // danh sách voucher_id đã lưu từ Supabase (FR-3.3)
+  function syncSaved(ids = []) {
+    saved.clear();
+    ids.forEach((id) => saved.add(id));
+  }
+  const isSaved = (id) => saved.has(id);
+  // Chuỗi do người dùng nhập (tên voucher, tên quán, địa chỉ, điều kiện) phải qua esc() trước khi đưa vào innerHTML
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const imgSrc = (f) => IMG + (f || 'placeholder.svg');   // voucher chưa có ảnh thì dùng ảnh thay thế
   const stars = (n) => Array.from({ length: 5 }, (_, i) =>
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
   const scopeTag = (v) => v.scope === 'area'
-    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu Sunrise</span>`
+    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu ${v.khuTen ? esc(v.khuTen.replace(/^Khu dân cư\s+/i, '')) : 'của bạn'}</span>`
     : `<span class="tag tag-muted"><i class="bi bi-globe2"></i>Công khai</span>`;
 
   const findVoucher = (id) => { const D = window.CDD_DATA || {}; return (D.vouchers || []).find(v => v.id === id) || (D.offVouchers || []).find(v => v.id === id); };
@@ -31,8 +38,8 @@ window.CDD = (function () {
     // Ngăn kéo tóm tắt: trượt ra dưới thẻ khi rê chuột (không che ảnh)
     const more = v.cond ? `
       <div class="vcard-more" aria-hidden="true">
-        <div><i class="bi bi-receipt"></i><span>${v.cond}</span></div>
-        <div><i class="bi bi-clock-history"></i><span>${v.time}</span></div>
+        <div><i class="bi bi-receipt"></i><span>${esc(v.cond)}</span></div>
+        <div><i class="bi bi-clock-history"></i><span>${esc(v.time)}</span></div>
         <div><i class="bi bi-calendar-event"></i><span>Đến ${v.end}</span></div>
         ${v.total ? `<div><i class="bi bi-people"></i><span>${v.total - v.left} người đã nhận</span></div>` : ''}
       </div>` : '';
@@ -40,18 +47,18 @@ window.CDD = (function () {
     return `
     <article class="vcard${v.hot && !out ? ' hot' : ''}${out ? ' soldout' : ''}">
       <a href="${link}" class="vcard-img">
-        <img src="${IMG}${v.img}" alt="${v.shop}" loading="lazy">
+        <img src="${esc(imgSrc(v.img))}" alt="${esc(v.shop)}" loading="lazy">
         <span class="vcard-disc" style="--d:${delay}s">${v.badge}</span>
         ${v.hot ? '<span class="vcard-hot">Nổi bật</span>' : ''}
         <span class="vcard-scope">${scopeTag(v)}</span>
         ${out ? '<span class="vcard-out"><i class="bi bi-slash-circle"></i>Đã hết mã</span>' : ''}
       </a>
       <div class="vcard-body">
-        <div class="vcard-shop text-truncate mb-1">${v.shop}</div>
-        <a href="${link}" class="vcard-title">${v.title}</a>
-        <div class="vcard-meta"><span class="rating">${stars(v.rating)}</span> ${v.rating} <span class="text-muted-2">(${v.reviews})</span></div>
-        <div class="vcard-meta text-muted-2"><i class="bi bi-geo-alt"></i>${v.address}</div>
-        ${v.cond ? `<div class="vcard-meta vcard-cond text-muted-2"><i class="bi bi-receipt"></i>${v.cond} · ${v.time}</div>` : ''}
+        <div class="vcard-shop text-truncate mb-1">${esc(v.shop)}</div>
+        <a href="${link}" class="vcard-title">${esc(v.title)}</a>
+        <div class="vcard-meta">${v.reviews > 0 ? `<span class="rating">${stars(v.rating)}</span> ${v.rating.toFixed(1)} <span class="text-muted-2">(${v.reviews})</span>` : '<span class="text-muted-2">Chưa có đánh giá</span>'}</div>
+        <div class="vcard-meta text-muted-2"><i class="bi bi-geo-alt"></i>${esc(v.address)}</div>
+        ${v.cond ? `<div class="vcard-meta vcard-cond text-muted-2"><i class="bi bi-receipt"></i>${esc(v.cond)} · ${esc(v.time)}</div>` : ''}
         <div class="vcard-meta vcard-due">${out ? `<span class="text-muted-2 fw-semibold"><i class="bi bi-slash-circle"></i>Đã phát hết ${v.total} mã</span>` : urgent
           ? `<span class="text-accent fw-semibold d-inline-flex align-items-center"><span class="pulse-dot"></span>Còn ${v.daysLeft} ngày</span>`
           : `<span class="text-muted-2"><i class="bi bi-clock"></i>Còn ${v.daysLeft} ngày</span>`}
@@ -126,7 +133,7 @@ window.CDD = (function () {
           <span class="stamp${fresh ? '' : ' on'}">ĐÃ NHẬN</span>
         </div>
         <div class="claim-body">
-          <div><div class="vcard-shop">${v.shop || ''}</div><div class="fw-bold">${v.title || ''}</div></div>
+          <div><div class="vcard-shop">${esc(v.shop)}</div><div class="fw-bold">${esc(v.title)}</div></div>
           <div class="small-2 text-muted-2">Mã ưu đãi của bạn</div>
           <div class="slot-wrap"><div class="slot" aria-live="polite"></div>
             <button type="button" class="slot-copy" title="Sao chép mã" aria-label="Sao chép mã"><i class="bi bi-copy"></i></button></div>
@@ -178,7 +185,7 @@ window.CDD = (function () {
       }), still() ? 0 : 450);
     } else { slot.innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); drawQr(); }
     ov.querySelector('.claim-close').focus();
-    saved.add(id);
+    // Nhận mã không tự đánh dấu "Đã lưu": voucher chỉ vào danh sách đã lưu khi cư dân bấm Lưu
   }
 
   /* ---------- Khung chờ tải (skeleton) – Phase 3: hiện trong lúc đọc Firestore ---------- */
@@ -263,25 +270,52 @@ window.CDD = (function () {
   }
 
   /* ---------- Xử lý nút Lưu / Nhận mã (dùng chung) ---------- */
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     if (document.body.dataset.role === 'public' && e.target.closest('[data-save],[data-code]')) {
       location.href = ROOT + 'login.html?next=deal'; return;             // phải đăng nhập mới lưu / nhận mã
     }
     const s = e.target.closest('[data-save]');
     if (s) {
+      if (s.disabled) return;
       const id = s.dataset.save, on = !saved.has(id);
+      if (window.CDDApi) {
+        s.disabled = true;
+        try {
+          if (on) await window.CDDApi.luuVoucher(id);
+          else await window.CDDApi.boLuuVoucher(id);
+        } catch (err) {
+          const msg = window.CDDApi.dichLoi(err);
+          toast(msg);
+          // Nếu DB báo đã lưu rồi (23505) thì đồng bộ lại nút về trạng thái Đã lưu
+          if (String((err && err.code) || (err && err.message) || '').includes('23505')) {
+            saved.add(id);
+            document.querySelectorAll(`[data-save="${id}"]`).forEach((btn) => {
+              btn.classList.add('saved');
+              const ic = btn.querySelector('i'), sp = btn.querySelector('span');
+              if (ic) ic.className = 'bi bi-bookmark-fill';
+              if (sp) sp.textContent = 'Đã lưu';
+            });
+          }
+          return;
+        } finally {
+          s.disabled = false;
+        }
+      }
+
       on ? saved.add(id) : saved.delete(id);
-      s.classList.toggle('saved', on);
-      s.classList.remove('pop'); void s.offsetWidth; if (on) s.classList.add('pop');   // icon nảy khi lưu
-      s.querySelector('i').className = 'bi ' + (on ? 'bi-bookmark-fill' : 'bi-bookmark');
-      s.querySelector('span').textContent = on ? 'Đã lưu' : 'Lưu';
+      document.querySelectorAll(`[data-save="${id}"]`).forEach((btn) => {
+        btn.classList.toggle('saved', on);
+        btn.classList.remove('pop'); void btn.offsetWidth; if (on) btn.classList.add('pop');
+        const ic = btn.querySelector('i'), sp = btn.querySelector('span');
+        if (ic) ic.className = 'bi ' + (on ? 'bi-bookmark-fill' : 'bi-bookmark');
+        if (sp) sp.textContent = on ? 'Đã lưu' : 'Lưu';
+      });
       toast(on ? 'Đã lưu voucher vào danh sách đã lưu' : 'Đã bỏ lưu voucher');
+      if (!on && typeof window.removeSaved === 'function') window.removeSaved(id);
     }
     const c = e.target.closest('[data-code]');
     if (c) nhanMaThat(c.dataset.code);
   });
-
-  const isSaved = (id) => saved.has(id);
 
   // ---- Kiểm tra mật khẩu (FR-1.1, FR-1.3): tối thiểu 8 ký tự, có chữ cái và chữ số ----
   // Không bắt buộc chữ hoa / ký tự đặc biệt (ưu tiên độ dài – theo khuyến nghị NIST SP 800-63B); có thì được tính "Mạnh"
@@ -317,5 +351,5 @@ window.CDD = (function () {
     input._pw = { warn() { box.classList.add('warn'); input.classList.add('is-invalid'); update(); } };
     return input._pw;
   }
-  return { stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
+  return { esc, imgSrc, stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, syncSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
 })();

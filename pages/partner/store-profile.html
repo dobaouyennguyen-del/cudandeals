@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>B-02 Hồ sơ cửa hàng – CuDanDeals.vn</title>
+  <title>Hồ sơ cửa hàng – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -20,6 +20,7 @@
     .side { position: sticky; top: 88px; }
     @media (max-width: 575.98px) { .gal { grid-template-columns: repeat(2, 1fr); } }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="partner" data-active="">
 <div id="cdd-header"></div>
@@ -40,46 +41,34 @@
       <section class="cdd-card">
         <div class="section-title">Logo & hình ảnh</div>
         <div class="logo-up mb-4">
-          <img src="../../assets/img/owner.jpg" alt="Logo cửa hàng">
+          <img id="logoImg" src="../../assets/img/owner.jpg" alt="Logo cửa hàng">
           <div>
-            <label class="btn btn-outline-primary btn-sm px-3"><input type="file" accept="image/*" hidden><i class="bi bi-upload"></i>Đổi logo</label>
-            <div class="form-text">PNG/JPG tối đa 5MB, nên dùng ảnh vuông.</div>
+            <label class="btn btn-outline-primary btn-sm px-3"><input type="file" id="logoInput" accept="image/jpeg,image/png,image/webp" hidden><i class="bi bi-upload"></i>Đổi logo</label>
+            <div class="form-text">JPG, PNG hoặc WebP, tối đa 5MB, nên dùng ảnh vuông.</div>
           </div>
         </div>
         <label class="form-label">Ảnh cửa hàng <span class="text-muted-2 fw-normal">(tối đa 8 ảnh)</span></label>
-        <div class="gal">
-          <div class="g"><img src="../../assets/img/coffee-front.jpg" alt=""><button type="button" class="rm" aria-label="Xóa ảnh"><i class="bi bi-x-lg"></i></button></div>
-          <div class="g"><img src="../../assets/img/coffee-drinks.jpg" alt=""><button type="button" class="rm" aria-label="Xóa ảnh"><i class="bi bi-x-lg"></i></button></div>
-          <div class="g"><img src="../../assets/img/coffee-service.jpg" alt=""><button type="button" class="rm" aria-label="Xóa ảnh"><i class="bi bi-x-lg"></i></button></div>
-          <label class="g add"><input type="file" accept="image/*" multiple hidden><span><i class="bi bi-plus-lg fs-4 d-block"></i>Thêm ảnh</span></label>
+        <div class="gal" id="gal">
+          <label class="g add" id="galAdd"><input type="file" id="galInput" accept="image/jpeg,image/png,image/webp" multiple hidden><span><i class="bi bi-plus-lg fs-4 d-block"></i>Thêm ảnh</span></label>
         </div>
       </section>
 
       <section class="cdd-card">
         <div class="section-title">Thông tin cơ bản</div>
         <div class="mb-3"><label class="form-label" for="name">Tên cửa hàng <span class="req">*</span></label>
-          <input id="name" class="form-control" value="Sunrise Coffee & Tea" required></div>
+          <input id="name" class="form-control" maxlength="120" required><div class="invalid-feedback">Vui lòng nhập tên cửa hàng.</div></div>
         <div class="mb-3"><label class="form-label" for="cat">Ngành hàng <span class="req">*</span></label>
-          <select id="cat" class="form-select" required></select></div>
+          <select id="cat" class="form-select" required></select><div class="invalid-feedback">Vui lòng chọn ngành hàng.</div></div>
         <div><label class="form-label" for="desc">Mô tả cửa hàng</label>
-          <textarea id="desc" class="form-control" rows="3">Quán cà phê phong cách hiện đại ngay tại shophouse Khu dân cư Sunrise. Không gian thoáng mát, phù hợp làm việc và gặp gỡ bạn bè.</textarea></div>
+          <textarea id="desc" class="form-control" rows="3" maxlength="1000"></textarea></div>
       </section>
 
       <section class="cdd-card">
         <div class="section-title">Liên hệ & địa chỉ</div>
         <div class="mb-3"><label class="form-label" for="addr">Địa chỉ cửa hàng <span class="req">*</span></label>
-          <input id="addr" class="form-control" value="Shophouse S2, Khu dân cư Sunrise" required></div>
-        <div class="mb-3"><label class="form-label" for="area">Khu dân cư phục vụ</label>
-          <select id="area" class="form-select"></select>
-          <div class="form-text">Dùng để chọn phạm vi "Riêng khu dân cư" khi tạo voucher.</div></div>
-        <div class="row g-3">
-          <div class="col-md-6"><label class="form-label" for="phone">Số điện thoại <span class="req">*</span></label>
-            <input id="phone" class="form-control" value="0909 123 456" required></div>
-          <div class="col-md-3 col-6"><label class="form-label" for="open">Giờ mở cửa</label>
-            <input id="open" type="time" class="form-control" value="07:00"></div>
-          <div class="col-md-3 col-6"><label class="form-label" for="close">Giờ đóng cửa</label>
-            <input id="close" type="time" class="form-control" value="22:00"></div>
-        </div>
+          <input id="addr" class="form-control" maxlength="200" required><div class="invalid-feedback">Vui lòng nhập địa chỉ.</div></div>
+        <div><label class="form-label" for="phone">Số điện thoại cửa hàng <span class="req">*</span></label>
+          <input id="phone" type="tel" class="form-control" maxlength="20" required><div class="invalid-feedback">Vui lòng nhập số điện thoại.</div></div>
       </section>
 
       <div class="d-flex justify-content-end gap-2 mt-4">
@@ -92,10 +81,10 @@
       <div class="side">
         <div class="cdd-card">
           <div class="small-2 fw-bold text-muted-2 text-uppercase mb-2">Trạng thái hồ sơ</div>
-          <span class="tag tag-success py-2 px-3 mb-3"><i class="bi bi-patch-check-fill"></i>Đã được Ban quản lý duyệt</span>
-          <div class="small-2 d-flex justify-content-between mb-1"><span class="text-muted-2">Ngày duyệt</span><b>22/10/2026</b></div>
-          <div class="small-2 d-flex justify-content-between mb-1"><span class="text-muted-2">Voucher đang chạy</span><b>2</b></div>
-          <div class="small-2 d-flex justify-content-between"><span class="text-muted-2">Đánh giá trung bình</span><b>4.8 <i class="bi bi-star-fill text-warning"></i></b></div>
+          <span class="tag py-2 px-3 mb-3 tag-muted" id="trangThai">Đang tải…</span>
+          <div class="small text-danger mb-2 d-none" id="lyDo"></div>
+          <div class="small-2 d-flex justify-content-between mb-1"><span class="text-muted-2">Ngày đăng ký</span><b id="ngayDk">—</b></div>
+          <div class="small-2 d-flex justify-content-between"><span class="text-muted-2">Voucher đang chạy</span><b id="soChay">—</b></div>
         </div>
         <div class="note note-info mt-3"><i class="bi bi-lightbulb"></i><span>Ảnh rõ nét và mô tả đầy đủ giúp cư dân tin tưởng và nhận mã nhiều hơn.</span></div>
       </div>
@@ -107,18 +96,109 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  $('cat').innerHTML = D.categories.map(c => `<option ${c.id === 'coffee' ? 'selected' : ''}>${c.name}</option>`).join('');
-  $('area').innerHTML = D.areas.map(a => `<option>${a.name}</option>`).join('');
-  document.querySelectorAll('.rm').forEach(b => b.addEventListener('click', () => b.closest('.g').remove()));
-  $('storeForm').addEventListener('submit', (e) => {
+<script type="module">
+  import { supabase } from '../../js/supabase-config.js';
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, hienNgay, anToan } from '../../js/phien.js';
+  import { layNganhHang } from '../../js/api-doi-tac.js';
+  import { taiAnhLen, xoaAnh, laDuongDanAnh } from '../../js/anh.js';
+  const $ = (id) => document.getElementById(id);
+  const TOI_DA_ANH = 8;
+  let ch = null, logo = '', anhQuan = [];
+
+  const hoSo = await yeuCauVaiTro('doi_tac');
+  try {
+    const [nganh, r] = await Promise.all([
+      layNganhHang(),
+      supabase.from('cua_hang')
+        .select('cua_hang_id, ten_cua_hang, nganh_hang_id, mo_ta, dia_chi, hotline, anh, anh_cua_hang, trang_thai_duyet, ly_do_tu_choi, ngay_dang_ky')
+        .eq('chu_so_huu_id', hoSo.user_id).maybeSingle(),
+    ]);
+    if (r.error) throw r.error;
+    ch = r.data;
+    $('cat').innerHTML = '<option value="">Chọn ngành hàng</option>' + nganh.map(n => `<option value="${anToan(n.nganh_hang_id)}">${anToan(n.ten_nganh)}</option>`).join('');
+    if (!ch) { CDD.toast('Tài khoản chưa có hồ sơ cửa hàng'); $('storeForm').querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = true); }
+    else {
+      $('name').value = ch.ten_cua_hang || ''; $('cat').value = ch.nganh_hang_id || ''; $('desc').value = ch.mo_ta || '';
+      $('addr').value = ch.dia_chi || ''; $('phone').value = ch.hotline || '';
+      logo = laDuongDanAnh(ch.anh) ? ch.anh : '';
+      if (logo) $('logoImg').src = logo;
+      anhQuan = (ch.anh_cua_hang || []).filter(laDuongDanAnh);
+      veAnhQuan();
+      const tt = { cho_duyet: ['tag-warning', 'Đang chờ Ban quản lý duyệt'], da_duyet: ['tag-success', 'Đã được Ban quản lý duyệt'], tu_choi: ['tag-danger', 'Hồ sơ bị từ chối'] }[ch.trang_thai_duyet] || ['tag-muted', ''];
+      $('trangThai').className = 'tag py-2 px-3 mb-3 ' + tt[0]; $('trangThai').textContent = tt[1];
+      if (ch.trang_thai_duyet === 'tu_choi' && ch.ly_do_tu_choi) { $('lyDo').textContent = 'Lý do: ' + ch.ly_do_tu_choi; $('lyDo').classList.remove('d-none'); }
+      $('ngayDk').textContent = hienNgay(ch.ngay_dang_ky);
+      const { count } = await supabase.from('voucher').select('voucher_id', { count: 'exact', head: true }).eq('cua_hang_id', ch.cua_hang_id).eq('trang_thai', 'dang_chay');
+      $('soChay').textContent = count ?? 0;
+      hienNguoiDung(ch.ten_cua_hang, 'Đối tác');
+    }
+  } catch (e) { CDD.toast(dichLoi(e)); }
+
+  // ---- Ảnh quán: thêm / xóa ngay khi bấm, lưu vào cột anh_cua_hang ----
+  function veAnhQuan() {
+    const them = $('galAdd');
+    $('gal').querySelectorAll('.g:not(.add)').forEach(n => n.remove());
+    anhQuan.forEach((url) => {
+      const d = document.createElement('div'); d.className = 'g';
+      const img = document.createElement('img'); img.src = url; img.alt = '';
+      const nut = document.createElement('button'); nut.type = 'button'; nut.className = 'rm'; nut.setAttribute('aria-label', 'Xóa ảnh'); nut.innerHTML = '<i class="bi bi-x-lg"></i>';
+      nut.addEventListener('click', () => xoaMotAnh(url));
+      d.append(img, nut); $('gal').insertBefore(d, them);
+    });
+    them.classList.toggle('d-none', anhQuan.length >= TOI_DA_ANH);
+  }
+  async function luuAnhQuan(ds) {
+    const { error } = await supabase.from('cua_hang').update({ anh_cua_hang: ds }).eq('cua_hang_id', ch.cua_hang_id);
+    if (error) { console.error(error); throw new Error('Không lưu được ảnh cửa hàng. Vui lòng thử lại sau.'); }
+    anhQuan = ds; veAnhQuan();
+  }
+  async function xoaMotAnh(url) {
+    try { await luuAnhQuan(anhQuan.filter(u => u !== url)); xoaAnh(url); CDD.toast('Đã xóa ảnh'); }
+    catch (err) { CDD.toast(err.message); }
+  }
+  $('galInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!ch || !files.length) return;
+    const con = TOI_DA_ANH - anhQuan.length;
+    if (files.length > con) CDD.toast(`Chỉ thêm được ${con} ảnh nữa (tối đa ${TOI_DA_ANH} ảnh)`);
+    const moi = [];
+    try {
+      for (const f of files.slice(0, con)) moi.push(await taiAnhLen(f, 'cua-hang'));
+      await luuAnhQuan([...anhQuan, ...moi]);
+      CDD.toast('Đã thêm ' + moi.length + ' ảnh');
+    } catch (err) { moi.forEach(xoaAnh); CDD.toast(err.message); }
+  });
+  $('logoInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!ch || !f) return;
+    try {
+      const url = await taiAnhLen(f, 'logo');
+      const { error } = await supabase.from('cua_hang').update({ anh: url }).eq('cua_hang_id', ch.cua_hang_id);
+      if (error) { console.error(error); xoaAnh(url); throw new Error('Không lưu được logo. Vui lòng thử lại sau.'); }
+      xoaAnh(logo); logo = url; $('logoImg').src = url;
+      const av = document.querySelector('.cdd-user .cdd-avatar');
+      if (av) { const i = document.createElement('img'); i.src = url; i.alt = ''; av.replaceChildren(i); }
+      try { sessionStorage.removeItem('cdd_ho_so_header'); } catch (_) {}
+      CDD.toast('Đã đổi logo');
+    } catch (err) { CDD.toast(err.message); }
+  });
+
+  // ---- Lưu phần chữ ----
+  $('storeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!ch) return;
     let ok = true;
     e.target.querySelectorAll('[required]').forEach(el => { const bad = !el.value.trim(); el.classList.toggle('is-invalid', bad); if (bad) ok = false; });
-    if (ok) CDD.toast('Đã lưu hồ sơ cửa hàng');
+    if (!ok) return;
+    const nut = e.target.querySelector('[type=submit]'); nut.disabled = true;
+    const capNhat = { ten_cua_hang: $('name').value.trim(), nganh_hang_id: $('cat').value, mo_ta: $('desc').value.trim() || null, dia_chi: $('addr').value.trim(), hotline: $('phone').value.trim() };
+    const { error } = await supabase.from('cua_hang').update(capNhat).eq('cua_hang_id', ch.cua_hang_id);
+    nut.disabled = false;
+    if (error) { console.error(error); CDD.toast('Không lưu được hồ sơ cửa hàng. Vui lòng thử lại sau'); return; }
+    hienNguoiDung(capNhat.ten_cua_hang, 'Đối tác');
+    try { sessionStorage.removeItem('cdd_ho_so_header'); } catch (_) {}
+    CDD.toast('Đã lưu hồ sơ cửa hàng');
   });
 </script>
 </body>

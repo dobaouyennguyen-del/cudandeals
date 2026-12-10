@@ -289,8 +289,8 @@ create policy "cu dan xem voucher dang hien" on public.voucher for select to aut
   using (
     (select public.rls_vai_tro()) = 'cu_dan'
     and trang_thai in ('dang_chay', 'het_luot')
-    and (ngay_bat_dau  is null or ngay_bat_dau  <= current_date)
-    and (ngay_ket_thuc is null or ngay_ket_thuc >= current_date)
+    and (ngay_bat_dau  is null or ngay_bat_dau  <= (now() at time zone 'Asia/Ho_Chi_Minh')::date)
+    and (ngay_ket_thuc is null or ngay_ket_thuc >= (now() at time zone 'Asia/Ho_Chi_Minh')::date)
     and (pham_vi = 'cong_khai' or khu_dan_cu_id = (select public.rls_khu()))
   );
 

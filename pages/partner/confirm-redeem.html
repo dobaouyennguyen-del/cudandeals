@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>B-05 Xác nhận mã – CuDanDeals.vn</title>
+  <title>Xác nhận mã – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -15,6 +15,9 @@
     .scan::before, .scan::after { content: ""; position: absolute; inset: 14px; border: 3px solid var(--primary); border-radius: 12px;
       clip-path: polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0); }
     .scan .line { position: absolute; left: 24px; right: 24px; top: 50%; height: 2px; background: var(--primary); box-shadow: 0 0 12px var(--primary); }
+    .scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
+    .scan.dang-quet .line, .scan.dang-quet > i { display: none; }
+    .scan.dang-quet::before, .scan.dang-quet::after { z-index: 1; border-color: #fff; }
     .divider { display: flex; align-items: center; gap: 12px; color: var(--hint); font-size: 12px; font-weight: 700; letter-spacing: .08em; margin: 24px 0; }
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
     .code-input { font-family: 'Courier New', monospace; font-size: 22px; font-weight: 700; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
@@ -23,6 +26,7 @@
     .kv span { display: block; color: var(--muted); font-size: 12px; }
     .mono { font-family: 'Courier New', monospace; font-weight: 700; color: var(--primary); }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="partner" data-active="redeem">
 <div id="cdd-header"></div>
@@ -43,9 +47,9 @@
     <div class="note note-warning mb-3 d-none" id="storeNote"><i class="bi bi-hourglass-split"></i><span><b>Cửa hàng đang chờ duyệt.</b> Bạn xác nhận được mã sau khi Ban quản lý duyệt hồ sơ cửa hàng.</span></div>
 
     <section class="cdd-card">
-      <div class="scan"><span class="line"></span><i class="bi bi-qr-code-scan" style="font-size:56px"></i></div>
-      <p class="text-center small-2 text-muted-2 mt-3 mb-2">Hướng camera vào mã QR trên điện thoại cư dân</p>
-      <div class="text-center"><button class="btn btn-light-primary btn-sm px-3" id="camBtn"><i class="bi bi-camera-video"></i>Bật camera</button></div>
+      <div class="scan" id="scanBox"><span class="line"></span><i class="bi bi-qr-code-scan" style="font-size:56px"></i><video id="camVideo" playsinline muted hidden></video></div>
+      <p class="text-center small-2 text-muted-2 mt-3 mb-2" id="camHint">Hướng camera vào mã QR trên điện thoại cư dân</p>
+      <div class="text-center"><button type="button" class="btn btn-light-primary btn-sm px-3" id="camBtn"><i class="bi bi-camera-video"></i>Bật camera</button></div>
 
       <div class="divider">HOẶC NHẬP MÃ THỦ CÔNG</div>
 
@@ -87,6 +91,7 @@
 <div id="cdd-footer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="../../js/layout.js"></script>
 <script src="../../js/components.js"></script>
 <script type="module">
@@ -135,6 +140,7 @@
     const so = (id) => $(id).value === '' ? null : Number($(id).value);
     const hoaDon = so('bill'), tietKiem = so('saving');
     if ((hoaDon !== null && !(hoaDon >= 0)) || (tietKiem !== null && !(tietKiem >= 0))) { showResult(false, code, null, 'Số tiền phải là số từ 0 trở lên.'); return; }
+    if (hoaDon !== null && tietKiem !== null && tietKiem > hoaDon) { showResult(false, code, null, 'Số tiền tiết kiệm không được lớn hơn tổng hóa đơn.'); return; }
     const btn = $('redeemBtn'); btn.disabled = true;
     try {
       const kq = await xacNhanMa(code, hoaDon, tietKiem);
@@ -144,7 +150,60 @@
     } catch (err) { showResult(false, code, null, dichLoi(err)); }
     btn.disabled = false;
   });
-  $('camBtn').addEventListener('click', () => CDD.toast('Quét QR bằng camera (FR-2.8) sẽ làm ở mốc sau. Hiện tại hãy nhập mã bằng tay.'));
+  // ---- FR-2.8 Quét QR bằng camera: chỉ là một cách nhập mã, điền vào ô mã rồi dùng đúng luồng xác nhận ở trên ----
+  const MA_HOP_LE = /^CDD-[A-Z0-9]{8}$/;      // định dạng do hàm nhan_ma sinh ra
+  let luong = null, dangQuet = false, daBaoSai = 0;
+  const khung = document.createElement('canvas'), ctx = khung.getContext('2d', { willReadFrequently: true });
+
+  function tatCamera() {
+    dangQuet = false;
+    if (luong) { luong.getTracks().forEach(t => t.stop()); luong = null; }
+    $('camVideo').srcObject = null; $('camVideo').hidden = true;
+    $('scanBox').classList.remove('dang-quet');
+    $('camBtn').innerHTML = '<i class="bi bi-camera-video"></i>Bật camera';
+    $('camHint').textContent = 'Hướng camera vào mã QR trên điện thoại cư dân';
+  }
+  function docKhung() {
+    if (!dangQuet) return;
+    const v = $('camVideo');
+    if (v.readyState >= 2 && v.videoWidth) {
+      khung.width = v.videoWidth; khung.height = v.videoHeight;
+      ctx.drawImage(v, 0, 0, khung.width, khung.height);
+      const kq = window.jsQR && jsQR(ctx.getImageData(0, 0, khung.width, khung.height).data, khung.width, khung.height, { inversionAttempts: 'dontInvert' });
+      if (kq && kq.data) {
+        const ma = kq.data.trim().toUpperCase();
+        if (MA_HOP_LE.test(ma)) {
+          $('code').value = ma; tatCamera();
+          CDD.toast('Đã quét mã ' + ma + '. Kiểm tra rồi bấm Xác nhận.');
+          $('bill').focus({ preventScroll: true });
+          return;
+        }
+        if (Date.now() - daBaoSai > 3000) { daBaoSai = Date.now(); CDD.toast('Mã QR này không phải mã ưu đãi của CuDanDeals'); }
+      }
+    }
+    setTimeout(() => requestAnimationFrame(docKhung), 120);
+  }
+  async function batCamera() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) { CDD.toast('Trình duyệt này không mở được camera. Hãy nhập mã bằng tay.'); return; }
+    if (!window.jsQR) { CDD.toast('Chưa tải được bộ đọc mã QR. Kiểm tra mạng rồi thử lại.'); return; }
+    try {
+      luong = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (err) {
+      CDD.toast(err && err.name === 'NotAllowedError' ? 'Bạn chưa cho phép dùng camera. Hãy cho phép trong cài đặt trình duyệt hoặc nhập mã bằng tay.'
+        : err && err.name === 'NotFoundError' ? 'Không tìm thấy camera trên thiết bị này. Hãy nhập mã bằng tay.'
+        : 'Không mở được camera. Hãy nhập mã bằng tay.');
+      return;
+    }
+    const v = $('camVideo'); v.srcObject = luong; v.hidden = false;
+    await v.play().catch(() => {});
+    $('scanBox').classList.add('dang-quet');
+    $('camBtn').innerHTML = '<i class="bi bi-camera-video-off"></i>Tắt camera';
+    $('camHint').textContent = 'Đang quét… giữ mã QR trong khung';
+    dangQuet = true; requestAnimationFrame(docKhung);
+  }
+  $('camBtn').addEventListener('click', () => (dangQuet ? tatCamera() : batCamera()));
+  window.addEventListener('pagehide', tatCamera);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) tatCamera(); });
 
   // ---- Khởi động ----
   const hoSo = await yeuCauVaiTro('doi_tac');

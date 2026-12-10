@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A-03 Quản lý đối tác – CuDanDeals.vn</title>
+  <title>Quản lý đối tác – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -15,6 +15,7 @@
     .kv2 span { color: var(--muted); }
     tr.pending-row { background: #FFFBEB; }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="admin" data-active="partners">
 <div id="cdd-header"></div>
@@ -32,13 +33,12 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div class="pill-tabs" id="tabs"></div>
     <div class="d-flex flex-wrap gap-2">
-      <select class="form-select w-auto" id="areaFilter" style="min-height:44px" aria-label="Lọc khu dân cư"><option value="">Tất cả khu dân cư</option></select>
       <div class="search-sm"><i class="bi bi-search"></i><input id="search" class="form-control" placeholder="Tìm cửa hàng, người đại diện, SĐT..." aria-label="Tìm đối tác"></div>
     </div>
   </div>
   <div class="cdd-table table-responsive">
     <table class="table align-middle"><thead><tr>
-      <th>Cửa hàng</th><th>Ngành hàng</th><th>Khu dân cư</th><th class="text-center">Voucher</th><th class="text-center">Đánh giá</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
+      <th>Cửa hàng</th><th>Ngành hàng</th><th class="text-center">Voucher</th><th class="text-center">Đánh giá</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
     </tr></thead><tbody id="rows"></tbody></table>
   </div>
 </main>
@@ -53,71 +53,87 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
+<script type="module">
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, hienNgay, anToan } from '../../js/phien.js';
+  import { laDuongDanAnh } from '../../js/anh.js';
+  import { layDuLieuHeThong, trangThaiDoiTac, diemTheoCuaHang, doiTrangThaiCuaHang, khoaTaiKhoan } from '../../js/api-ban-quan-ly.js';
+
+  const $ = (id) => document.getElementById(id);
   const ST = { pending: ['Chờ duyệt', 'tag-warning', 'bi-hourglass-split'], approved: ['Đang hoạt động', 'tag-success', 'bi-check-circle'], locked: ['Đã khóa', 'tag-danger', 'bi-lock'], rejected: ['Từ chối', 'tag-muted', 'bi-x-circle'] };
-  let tab = new URLSearchParams(location.search).get('tab') || 'all', q = '', area = '';
-  D.areas.forEach(a => $('areaFilter').insertAdjacentHTML('beforeend', `<option>${a.name}</option>`));
-  const n = (s) => D.partners.filter(p => p.status === s).length;
+  let DL = null, DS = [], tab = new URLSearchParams(location.search).get('tab') || 'all', q = '';
+  if (tab !== 'all' && !ST[tab]) tab = 'all';
+
+  function tinh() {
+    const diem = diemTheoCuaHang(DL), soVoucher = new Map();
+    DL.voucher.forEach(v => soVoucher.set(v.cua_hang_id, (soVoucher.get(v.cua_hang_id) || 0) + 1));
+    DS = DL.cuaHang.map(c => {
+      const chu = DL.nguoiDung.find(u => u.user_id === c.chu_so_huu_id);
+      return { ...c, chu, tt: trangThaiDoiTac(c, chu), soVoucher: soVoucher.get(c.cua_hang_id) || 0, diem: diem.get(c.cua_hang_id) };
+    }).sort((a, b) => (a.tt === 'pending' ? 0 : 1) - (b.tt === 'pending' ? 0 : 1) || new Date(b.ngay_dang_ky) - new Date(a.ngay_dang_ky));
+  }
+  const n = (s) => DS.filter(p => p.tt === s).length;
+  const anhHtml = (p, lop) => laDuongDanAnh(p.anh) ? `<img class="${lop}" src="${anToan(p.anh)}" alt="">` : `<span class="${lop} d-grid" style="place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-shop"></i></span>`;
 
   function kpis() {
-    const k = [['Tổng đối tác', D.partners.length, 'ic-blue', 'bi-shop'], ['Đang hoạt động', n('approved'), 'ic-green', 'bi-check-circle'], ['Chờ duyệt hồ sơ', n('pending'), 'ic-amber', 'bi-hourglass-split'], ['Đã khóa', n('locked'), 'ic-gray', 'bi-lock']];
+    const k = [['Tổng đối tác', DS.length, 'ic-blue', 'bi-shop'], ['Đang hoạt động', n('approved'), 'ic-green', 'bi-check-circle'], ['Chờ duyệt hồ sơ', n('pending'), 'ic-amber', 'bi-hourglass-split'], ['Đã khóa', n('locked'), 'ic-orange', 'bi-lock']];
     $('kpis').innerHTML = k.map(([l, v, c, i]) => `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${v}</div></div></div>`).join('');
   }
   function actions(p) {
-    if (p.status === 'pending') return `<button class="btn btn-sm btn-light-primary" data-view="${p.id}">Xem hồ sơ</button>
-      <button class="btn btn-sm btn-success" data-act="approve" data-id="${p.id}"><i class="bi bi-check-lg"></i>Duyệt</button>
-      <button class="btn btn-sm btn-light text-danger" data-act="reject" data-id="${p.id}">Từ chối</button>`;
-    if (p.status === 'approved') return `<button class="btn btn-sm btn-light-primary" data-view="${p.id}">Chi tiết</button>
-      <button class="btn btn-sm btn-light text-danger" data-act="lock" data-id="${p.id}"><i class="bi bi-lock"></i>Khóa</button>`;
-    if (p.status === 'locked') return `<button class="btn btn-sm btn-light-primary" data-view="${p.id}">Chi tiết</button>
-      <button class="btn btn-sm btn-outline-primary" data-act="unlock" data-id="${p.id}"><i class="bi bi-unlock"></i>Mở khóa</button>`;
-    return `<button class="btn btn-sm btn-light-primary" data-view="${p.id}">Chi tiết</button>`;
+    if (p.tt === 'pending') return `<button class="btn btn-sm btn-light-primary" data-view="${p.cua_hang_id}">Xem hồ sơ</button>
+      <button class="btn btn-sm btn-success" data-act="approve" data-id="${p.cua_hang_id}"><i class="bi bi-check-lg"></i>Duyệt</button>
+      <button class="btn btn-sm btn-light text-danger" data-act="reject" data-id="${p.cua_hang_id}">Từ chối</button>`;
+    if (p.tt === 'approved') return `<button class="btn btn-sm btn-light-primary" data-view="${p.cua_hang_id}">Chi tiết</button>
+      <button class="btn btn-sm btn-light text-danger" data-act="lock" data-id="${p.cua_hang_id}"><i class="bi bi-lock"></i>Khóa</button>`;
+    if (p.tt === 'locked') return `<button class="btn btn-sm btn-light-primary" data-view="${p.cua_hang_id}">Chi tiết</button>
+      <button class="btn btn-sm btn-outline-primary" data-act="unlock" data-id="${p.cua_hang_id}"><i class="bi bi-unlock"></i>Mở khóa</button>`;
+    return `<button class="btn btn-sm btn-light-primary" data-view="${p.cua_hang_id}">Chi tiết</button>`;
   }
   function render() {
     kpis();
-    $('tabs').innerHTML = ['all', ...Object.keys(ST)].map(s => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${s === 'all' ? 'Tất cả' : ST[s][0]} <span class="n">${s === 'all' ? D.partners.length : n(s)}</span></button>`).join('');
-    const list = D.partners.filter(p => (tab === 'all' || p.status === tab) && (!area || p.area === area) && (p.name + p.owner + p.ownerPhone + p.email).toLowerCase().includes(q.toLowerCase()));
-    $('rows').innerHTML = list.map(p => `<tr class="${p.status === 'pending' ? 'pending-row' : ''}">
-      <td><div class="d-flex align-items-center gap-3"><img class="thumb" src="${CDD.IMG}${p.img}" alt=""><div><div class="fw-semibold">${p.name}</div><div class="small-2 text-muted-2">${p.owner} · Đăng ký ${p.registered}</div>
-        ${p.reason ? `<div class="small-2 text-danger">Lý do: ${p.reason}</div>` : ''}</div></div></td>
-      <td><span class="tag tag-primary">${p.cat}</span></td>
-      <td class="small-2">${p.area}</td>
-      <td class="text-center fw-semibold">${p.vouchers}</td>
-      <td class="text-center">${p.rating ? `<i class="bi bi-star-fill text-warning"></i> ${p.rating}` : '<span class="small-2 text-muted-2">Chưa có</span>'}</td>
-      <td><span class="tag ${ST[p.status][1]}"><i class="bi ${ST[p.status][2]}"></i>${ST[p.status][0]}</span></td>
-      <td class="text-end text-nowrap">${actions(p)}</td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted-2 py-5">Không có đối tác nào.</td></tr>';
+    $('tabs').innerHTML = ['all', ...Object.keys(ST)].map(s => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${s === 'all' ? 'Tất cả' : ST[s][0]} <span class="n">${s === 'all' ? DS.length : n(s)}</span></button>`).join('');
+    const list = DS.filter(p => (tab === 'all' || p.tt === tab) && [p.ten_cua_hang, p.ten_nguoi_dai_dien, p.sdt_nguoi_dai_dien, p.chu?.email].join(' ').toLowerCase().includes(q.toLowerCase()));
+    $('rows').innerHTML = list.map(p => `<tr class="${p.tt === 'pending' ? 'pending-row' : ''}">
+      <td><div class="d-flex align-items-center gap-3">${anhHtml(p, 'thumb')}<div><div class="fw-semibold">${anToan(p.ten_cua_hang)}</div><div class="small-2 text-muted-2">${anToan(p.ten_nguoi_dai_dien || '')} · Đăng ký ${hienNgay(p.ngay_dang_ky)}</div>
+        ${p.tt === 'rejected' && p.ly_do_tu_choi ? `<div class="small-2 text-danger">Lý do: ${anToan(p.ly_do_tu_choi)}</div>` : ''}</div></div></td>
+      <td><span class="tag tag-primary">${anToan(p.nganh_hang?.ten_nganh || '—')}</span></td>
+      <td class="text-center fw-semibold">${p.soVoucher}</td>
+      <td class="text-center">${p.diem ? `<i class="bi bi-star-fill text-warning"></i> ${p.diem.tb.toFixed(1)}` : '<span class="small-2 text-muted-2">Chưa có</span>'}</td>
+      <td><span class="tag ${ST[p.tt][1]}"><i class="bi ${ST[p.tt][2]}"></i>${ST[p.tt][0]}</span></td>
+      <td class="text-end text-nowrap">${actions(p)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted-2 py-5">Không có đối tác nào.</td></tr>';
   }
   function view(id) {
-    const p = D.partners.find(x => x.id === id);
-    $('pfTitle').textContent = p.name;
-    $('pfBody').innerHTML = `<img class="oc-img mb-3" src="${CDD.IMG}${p.img}" alt="">
-      <span class="tag ${ST[p.status][1]} mb-3"><i class="bi ${ST[p.status][2]}"></i>${ST[p.status][0]}</span>
+    const p = DS.find(x => x.cua_hang_id === id); if (!p) return;
+    $('pfTitle').textContent = p.ten_cua_hang;
+    $('pfBody').innerHTML = `<div class="mb-3">${anhHtml(p, 'oc-img')}</div>
+      <span class="tag ${ST[p.tt][1]} mb-3"><i class="bi ${ST[p.tt][2]}"></i>${ST[p.tt][0]}</span>
       <div class="small-2 fw-bold text-muted-2 text-uppercase mt-1 mb-1">Cửa hàng</div>
-      <div class="kv2"><div><span>Ngành hàng</span><b>${p.cat}</b></div><div><span>Địa chỉ</span><b class="text-end">${p.address}</b></div>
-      <div><span>Khu dân cư</span><b>${p.area}</b></div><div><span>Hotline cửa hàng</span><b>${p.phone}</b></div><div><span>Ngày đăng ký</span><b>${p.registered}</b></div></div>
+      <div class="kv2"><div><span>Ngành hàng</span><b>${anToan(p.nganh_hang?.ten_nganh || '—')}</b></div><div><span>Địa chỉ</span><b class="text-end">${anToan(p.dia_chi || '—')}</b></div>
+      <div><span>Hotline cửa hàng</span><b>${anToan(p.hotline || '—')}</b></div><div><span>Ngày đăng ký</span><b>${hienNgay(p.ngay_dang_ky)}</b></div><div><span>Voucher</span><b>${p.soVoucher}</b></div></div>
       <div class="small-2 fw-bold text-muted-2 text-uppercase mt-3 mb-1">Người đại diện</div>
-      <div class="kv2"><div><span>Họ tên</span><b>${p.owner}</b></div>
-      <div><span>SĐT liên hệ</span><b><a href="tel:${p.ownerPhone.replace(/\s/g, '')}">${p.ownerPhone}</a></b></div><div><span>Email</span><b>${p.email}</b></div></div>
-      ${p.desc ? `<p class="mt-3 small-2">${p.desc}</p>` : ''}
-      ${p.status === 'pending' ? '<div class="note note-info mt-3"><i class="bi bi-info-circle"></i><span>Gọi người đại diện để xác minh, kiểm tra địa chỉ có nằm gần khu dân cư được hỗ trợ trước khi duyệt.</span></div>' : ''}`;
-    $('pfActions').innerHTML = p.status === 'pending' ? `<button class="btn btn-light text-danger flex-fill" data-act="reject" data-id="${p.id}">Từ chối</button><button class="btn btn-success flex-fill" data-act="approve" data-id="${p.id}"><i class="bi bi-check-lg"></i>Duyệt hồ sơ</button>`
+      <div class="kv2"><div><span>Họ tên</span><b>${anToan(p.ten_nguoi_dai_dien || '—')}</b></div>
+      <div><span>SĐT liên hệ</span><b>${p.sdt_nguoi_dai_dien ? `<a href="tel:${anToan(p.sdt_nguoi_dai_dien.replace(/\s/g, ''))}">${anToan(p.sdt_nguoi_dai_dien)}</a>` : '—'}</b></div><div><span>Email</span><b>${anToan(p.chu?.email || '—')}</b></div></div>
+      ${p.mo_ta ? `<p class="mt-3 small-2">${anToan(p.mo_ta)}</p>` : ''}
+      ${p.tt === 'pending' ? '<div class="note note-info mt-3"><i class="bi bi-info-circle"></i><span>Gọi người đại diện để xác minh, kiểm tra địa chỉ có nằm gần khu dân cư được hỗ trợ trước khi duyệt.</span></div>' : ''}`;
+    $('pfActions').innerHTML = p.tt === 'pending' ? `<button class="btn btn-light text-danger flex-fill" data-act="reject" data-id="${p.cua_hang_id}">Từ chối</button><button class="btn btn-success flex-fill" data-act="approve" data-id="${p.cua_hang_id}"><i class="bi bi-check-lg"></i>Duyệt hồ sơ</button>`
       : `<button class="btn btn-light flex-fill" data-bs-dismiss="offcanvas">Đóng</button>`;
     bootstrap.Offcanvas.getOrCreateInstance($('profile')).show();
   }
+  async function taiLai() { DL = await layDuLieuHeThong(1); tinh(); render(); }
   async function act(kind, id) {
-    const p = D.partners.find(x => x.id === id);
+    const p = DS.find(x => x.cua_hang_id === id); if (!p) return;
+    const ten = anToan(p.ten_cua_hang);
     const cfg = {
-      approve: { title: `Duyệt hồ sơ "${p.name}"?`, message: 'Đối tác sẽ được phép tạo voucher và nhận thông báo kết quả.', okText: 'Duyệt hồ sơ', okClass: 'btn-success', icon: 'bi-check-lg', tone: 'success', next: 'approved', msg: 'Đã duyệt hồ sơ đối tác' },
-      reject: { title: 'Từ chối hồ sơ đối tác', message: `<b>${p.name}</b> sẽ nhận thông báo kèm lý do.`, okText: 'Từ chối', okClass: 'btn-danger', reasonLabel: 'Lý do từ chối', requireReason: true, icon: 'bi-x-lg', tone: 'danger', next: 'rejected', msg: 'Đã từ chối hồ sơ' },
-      lock: { title: 'Khóa tài khoản đối tác', message: 'Đối tác bị khóa sẽ không tạo/sửa voucher được nữa.', okText: 'Khóa tài khoản', okClass: 'btn-danger', reasonLabel: 'Lý do khóa', requireReason: true, icon: 'bi-lock', tone: 'danger', next: 'locked', msg: 'Đã khóa tài khoản đối tác' },
-      unlock: { title: 'Mở khóa tài khoản?', message: `${p.name} sẽ hoạt động trở lại bình thường.`, okText: 'Mở khóa', okClass: 'btn-primary', icon: 'bi-unlock', next: 'approved', msg: 'Đã mở khóa tài khoản' },
+      approve: { title: `Duyệt hồ sơ "${p.ten_cua_hang}"?`, message: 'Đối tác sẽ được phép tạo voucher và xác nhận mã.', okText: 'Duyệt hồ sơ', okClass: 'btn-success', icon: 'bi-check-lg', tone: 'success', msg: 'Đã duyệt hồ sơ đối tác', run: () => doiTrangThaiCuaHang(id, 'da_duyet') },
+      reject: { title: 'Từ chối hồ sơ đối tác', message: `Hồ sơ <b>${ten}</b> sẽ bị từ chối. Lý do được lưu để đối tác xem.`, okText: 'Từ chối', okClass: 'btn-danger', reasonLabel: 'Lý do từ chối', requireReason: true, icon: 'bi-x-lg', tone: 'danger', msg: 'Đã từ chối hồ sơ', run: (ly) => doiTrangThaiCuaHang(id, 'tu_choi', ly) },
+      lock: { title: 'Khóa tài khoản đối tác', message: `Tài khoản của <b>${ten}</b> sẽ không đăng nhập được nữa cho đến khi mở khóa.`, okText: 'Khóa tài khoản', okClass: 'btn-danger', icon: 'bi-lock', tone: 'danger', msg: 'Đã khóa tài khoản', run: () => khoaTaiKhoan(p.chu_so_huu_id, true) },
+      unlock: { title: 'Mở khóa tài khoản?', message: `${ten} sẽ hoạt động trở lại bình thường.`, okText: 'Mở khóa', okClass: 'btn-primary', icon: 'bi-unlock', msg: 'Đã mở khóa tài khoản', run: () => khoaTaiKhoan(p.chu_so_huu_id, false) },
     }[kind];
     bootstrap.Offcanvas.getInstance($('profile'))?.hide();
     const r = await CDD.confirm(cfg);
-    if (r.ok) { p.status = cfg.next; p.reason = r.reason || (cfg.next === 'approved' ? '' : p.reason); CDD.toast(cfg.msg); render(); }
+    if (!r.ok) return;
+    try { await cfg.run(r.reason); CDD.toast(cfg.msg); } catch (err) { CDD.toast(dichLoi(err)); }
+    await taiLai();
   }
   document.addEventListener('click', (e) => {
     const v = e.target.closest('[data-view]'); if (v) view(v.dataset.view);
@@ -125,9 +141,15 @@
   });
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.pill'); if (b) { tab = b.dataset.tab; render(); } });
   $('search').addEventListener('input', (e) => { q = e.target.value; render(); });
-  $('areaFilter').addEventListener('change', (e) => { area = e.target.value; render(); });
-  render();
-  const rv = new URLSearchParams(location.search).get('review'); if (rv) view(rv);
+
+  (async () => {
+    const hoSo = await yeuCauVaiTro('ban_quan_ly');
+    hienNguoiDung(hoSo.ho_ten || 'Ban quản lý', 'Ban quản lý');
+    try {
+      await taiLai();
+      const rv = new URLSearchParams(location.search).get('review'); if (rv) view(rv);
+    } catch (e) { $('rows').innerHTML = `<tr><td colspan="6" class="text-center text-muted-2 py-5">${anToan(dichLoi(e))}</td></tr>`; }
+  })();
 </script>
 </body>
 </html>

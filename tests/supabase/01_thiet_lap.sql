@@ -246,10 +246,10 @@ begin
   if v_voucher.trang_thai <> 'dang_chay' then
     raise exception 'Voucher hien khong nhan duoc' using errcode = 'P0001';
   end if;
-  if v_voucher.ngay_bat_dau is not null and current_date < v_voucher.ngay_bat_dau then
+  if v_voucher.ngay_bat_dau is not null and (now() at time zone 'Asia/Ho_Chi_Minh')::date < v_voucher.ngay_bat_dau then
     raise exception 'Voucher chua den ngay ap dung' using errcode = 'P0001';
   end if;
-  if v_voucher.ngay_ket_thuc is not null and current_date > v_voucher.ngay_ket_thuc then
+  if v_voucher.ngay_ket_thuc is not null and (now() at time zone 'Asia/Ho_Chi_Minh')::date > v_voucher.ngay_ket_thuc then
     raise exception 'Voucher da het han' using errcode = 'P0001';
   end if;
 
@@ -778,8 +778,8 @@ create policy "cu dan xem voucher dang hien" on public.voucher for select to aut
   using (
     (select public.rls_vai_tro()) = 'cu_dan'
     and trang_thai in ('dang_chay', 'het_luot')
-    and (ngay_bat_dau  is null or ngay_bat_dau  <= current_date)
-    and (ngay_ket_thuc is null or ngay_ket_thuc >= current_date)
+    and (ngay_bat_dau  is null or ngay_bat_dau  <= (now() at time zone 'Asia/Ho_Chi_Minh')::date)
+    and (ngay_ket_thuc is null or ngay_ket_thuc >= (now() at time zone 'Asia/Ho_Chi_Minh')::date)
     and (pham_vi = 'cong_khai' or khu_dan_cu_id = (select public.rls_khu()))
   );
 

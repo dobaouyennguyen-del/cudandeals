@@ -12,7 +12,7 @@ before(async()=>{
     create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
     create table test_actor(id uuid);
     create function auth.uid() returns uuid language sql as 'select id from public.test_actor';`)
-  for(const file of ['01_schema','02_ham_nhan_ma','03_ham_xac_nhan_ma_va_luot_con_lai'])
+  for(const file of ['01_schema','02_ham_nhan_ma','03_ham_xac_nhan_ma_va_luot_con_lai','08_thong_bao'])
     await db.exec(readFileSync('database/'+file+'.sql','utf8'))
 })
 after(()=>db.close())
@@ -83,4 +83,54 @@ scenario('TC-12 Không xác nhận hai lần',async()=>{
   const m=await state()
   a.equal(m.trang_thai,'da_dung')
   a.equal(String(m.tong_hoa_don),'50000')
+})
+// ---- FR-6.1: bốn loại thông báo (08_thong_bao.sql) ----
+const bql=uid(3),bqlKhoa=uid(4),partner2=uid(5)
+const tb=async(user,loai)=>(await db.query('select noi_dung,lien_ket from thong_bao where nguoi_nhan_id=$1 and loai=$2',[user,loai])).rows
+async function themBanQuanLy(){
+  await db.exec(`insert into auth.users values ('${bql}',null,'{}'),('${bqlKhoa}',null,'{}'),('${partner2}',null,'{"vai_tro":"doi_tac"}');
+    update nguoi_dung set vai_tro='ban_quan_ly' where user_id in ('${bql}','${bqlKhoa}');
+    update nguoi_dung set trang_thai='bi_khoa' where user_id='${bqlKhoa}'`)
+}
+scenario('TC-13 Hồ sơ đối tác mới báo Ban quản lý đang hoạt động',async()=>{
+  await themBanQuanLy()
+  await db.exec(`insert into cua_hang(cua_hang_id,chu_so_huu_id,ten_cua_hang) values ('${partner2}','${partner2}','Tiệm mới')`)
+  const rows=await tb(bql,'ho_so_moi')
+  a.equal(rows.length,1)
+  a.match(rows[0].noi_dung,/Tiệm mới/)
+  a.equal((await tb(bqlKhoa,'ho_so_moi')).length,0)
+  a.equal((await tb(resident,'ho_so_moi')).length,0)
+})
+scenario('TC-14 Duyệt hoặc từ chối hồ sơ báo đúng chủ cửa hàng',async()=>{
+  await themBanQuanLy()
+  await db.exec(`insert into cua_hang(cua_hang_id,chu_so_huu_id,ten_cua_hang) values ('${partner2}','${partner2}','Tiệm mới')`)
+  await db.exec(`update cua_hang set trang_thai_duyet='tu_choi', ly_do_tu_choi='Thiếu giấy phép' where cua_hang_id='${partner2}'`)
+  let rows=await tb(partner2,'ho_so_duyet')
+  a.equal(rows.length,1)
+  a.match(rows[0].noi_dung,/từ chối.*Thiếu giấy phép/)
+  await db.exec(`update cua_hang set trang_thai_duyet='da_duyet', ly_do_tu_choi=null where cua_hang_id='${partner2}'`)
+  rows=await tb(partner2,'ho_so_duyet')
+  a.equal(rows.length,2)
+  // cập nhật khác (không đổi trạng thái duyệt) không sinh thêm thông báo
+  await db.exec(`update cua_hang set hotline='0900000000' where cua_hang_id='${partner2}'`)
+  a.equal((await tb(partner2,'ho_so_duyet')).length,2)
+})
+scenario('TC-15 Voucher đã lưu sắp hết hạn báo một lần',async()=>{
+  const homNay="(now() at time zone 'Asia/Ho_Chi_Minh')::date"
+  await db.exec(`update voucher set ngay_ket_thuc=${homNay}+2 where voucher_id='${uid(10)}';
+    update voucher set ngay_ket_thuc=${homNay}+10 where voucher_id='${uid(11)}';
+    update voucher set ngay_ket_thuc=${homNay}+1 where voucher_id='${uid(12)}';
+    insert into voucher_da_luu(cu_dan_id,voucher_id) values ('${resident}','${uid(10)}'),('${resident}','${uid(11)}')`)
+  a.equal((await one('select tao_thong_bao_sap_het_han() n')).n,1)
+  a.equal((await tb(resident,'sap_het_han')).length,1)
+  a.equal((await one('select tao_thong_bao_sap_het_han() n')).n,0)   // gọi lại không tạo trùng
+  a.equal((await tb(resident,'sap_het_han')).length,1)
+})
+scenario('TC-16 Hàm sắp hết hạn chỉ dành cho cư dân đang hoạt động',async()=>{
+  await db.exec(`update voucher set ngay_ket_thuc=(now() at time zone 'Asia/Ho_Chi_Minh')::date where voucher_id='${uid(10)}';
+    insert into voucher_da_luu(cu_dan_id,voucher_id) values ('${resident}','${uid(10)}');
+    update nguoi_dung set trang_thai='bi_khoa' where user_id='${resident}'`)
+  a.equal((await one('select tao_thong_bao_sap_het_han() n')).n,0)
+  await db.exec(`delete from test_actor`)
+  await reject(()=>one('select tao_thong_bao_sap_het_han() n'),/Can dang nhap/)
 })

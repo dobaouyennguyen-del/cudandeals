@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>C-01 Tài khoản – CuDanDeals.vn</title>
+  <title>Tài khoản – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -15,6 +15,7 @@
     .set-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; }
     .set-row + .set-row { border-top: 1px solid var(--border); }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="resident" data-active="">
 <div id="cdd-header"></div>
@@ -51,10 +52,6 @@
       <button class="btn btn-outline-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#pwModal"><i class="bi bi-key"></i>Đổi mật khẩu</button></div>
   </section>
 
-  <section class="cdd-card">
-    <div class="section-title">Thông báo trong ứng dụng</div>
-    <div id="notiSettings"></div>
-  </section>
 </main>
 
 <div class="modal fade" id="pwModal" tabindex="-1" aria-labelledby="pwTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered">
@@ -71,15 +68,31 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
 <script type="module">
   import { supabase } from "../../js/supabase-config.js";
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: hs } = await supabase.from('nguoi_dung')
-    .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id').eq('user_id', user.id).single();
+  import { taiAnhLen, xoaAnh, laDuongDanAnh } from "../../js/anh.js";
+  import { yeuCauDangNhap } from "../../js/phien.js";
+  const $ = (id) => document.getElementById(id);
+  // Chưa đăng nhập (hoặc tài khoản bị khóa) thì chuyển về login.html, không để trang trống
+  const { session: { user } } = await yeuCauDangNhap();
+  const { data: hs, error: loiHoSo } = await supabase.from('nguoi_dung')
+    .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id, anh_dai_dien').eq('user_id', user.id).single();
+  if (loiHoSo || !hs) {   // lỗi mạng hoặc không đọc được hồ sơ: báo rõ thay vì để trang trống hoặc lỗi JavaScript
+    $('infoForm').innerHTML = '<div class="alert alert-warning mb-3" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>Không tải được thông tin tài khoản. Vui lòng thử lại.</div>'
+      + '<button type="button" class="btn btn-accent px-4" id="thuLai"><i class="bi bi-arrow-clockwise me-1"></i>Thử lại</button>';
+    $('thuLai').addEventListener('click', () => location.reload());
+    document.querySelector('main section.cdd-card')?.classList.add('d-none');   // ẩn khối đổi mật khẩu vì chưa có dữ liệu
+    await new Promise(() => {});   // dừng mã của trang, không chạy tiếp phần dùng hs
+  }
   const role = { cu_dan: 'resident', doi_tac: 'partner', ban_quan_ly: 'admin' }[hs.vai_tro];
+  // Thanh trên cùng lấy vai trò từ ?role= trên đường dẫn. Nếu lệch vai trò thật của tài khoản thì chuyển lại cho khớp
+  // (vd quản lý mở trang không có ?role= sẽ thấy giao diện cư dân)
+  if (role && (new URLSearchParams(location.search).get('role') || 'resident') !== role) {
+    const q = new URLSearchParams(location.search); q.set('role', role);
+    location.replace(location.pathname + '?' + q.toString());
+    await new Promise(() => {});   // dừng mã của trang trong lúc trình duyệt chuyển trang
+  }
   const ACC = {
     resident: { ini: 'HG', name: 'Hoàng Giang', phone: '0912 345 678', email: 'hoanggiang@gmail.com', tag: '<i class="bi bi-house-heart"></i>Cư dân · Khu dân cư Sunrise',
       title: 'Hồ sơ cá nhân', sub: 'Thông tin tài khoản cư dân của bạn.',
@@ -94,6 +107,33 @@
   ACC.name = hs.ho_ten || ''; ACC.phone = hs.so_dien_thoai || ''; ACC.email = user.email;
   const chuDau = (ten) => ten.trim().split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase() || '?';
   ACC.khu = hs.khu_dan_cu_id || '';
+  ACC.anh = hs.anh_dai_dien || '';
+  // Ảnh đại diện: chèn ảnh lên trên chữ viết tắt
+  const hienAnhDaiDien = (url) => {
+    let img = $('avImg');
+    if (!img) {
+      img = document.createElement('img'); img.id = 'avImg'; img.alt = '';
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover';
+      $('av').prepend(img);
+    }
+    img.src = url; $('avTxt').style.visibility = 'hidden';
+  };
+  if (laDuongDanAnh(ACC.anh)) hienAnhDaiDien(ACC.anh);
+  $('av').querySelector('input[type=file]').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const url = await taiAnhLen(f, 'avatar');
+      const { error } = await supabase.from('nguoi_dung').update({ anh_dai_dien: url }).eq('user_id', user.id);
+      if (error) { console.error(error); xoaAnh(url); throw new Error('Không lưu được ảnh đại diện. Vui lòng thử lại sau.'); }
+      xoaAnh(ACC.anh); ACC.anh = url; hienAnhDaiDien(url);
+      // Thanh đầu: đối tác hiện logo cửa hàng nên không đổi; vai trò khác đổi ngay, và xóa bộ nhớ tạm để các trang khác đọc lại
+      const av = document.querySelector('.cdd-user .cdd-avatar');
+      if (av && role !== 'partner') { const i = document.createElement('img'); i.src = url; i.alt = ''; av.replaceChildren(i); }
+      try { sessionStorage.removeItem('cdd_ho_so_header'); } catch (_) {}
+      CDD.toast('Đã đổi ảnh đại diện');
+    } catch (err) { CDD.toast(err.message || 'Không đổi được ảnh đại diện'); }
+  });
   ACC.ini = chuDau(ACC.name);
   $('pgTitle').textContent = ACC.title; $('pgSub').innerHTML = ACC.sub;
   $('avTxt').textContent = ACC.ini; $('pName').textContent = $('fName').value = ACC.name; $('pRole').innerHTML = ACC.tag;
@@ -106,8 +146,6 @@
     const tenKhu = $('fArea').selectedOptions[0]?.text;
     if (tenKhu) $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu;
   } else $('areaWrap').remove();
-  $('notiSettings').innerHTML = ACC.noti.map(([t, on], i) => `<div class="set-row ${i ? '' : 'pt-0'}"><label for="n${i}" class="mb-0">${t}</label>
-    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="n${i}" ${on ? 'checked' : ''}></div></div>`).join('');
   $('cancelBtn').onclick = () => { $('fName').value = ACC.name; $('fPhone').value = ACC.phone; if (role === 'resident') $('fArea').value = ACC.khu; document.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid')); };
   $('infoForm').addEventListener('submit', async (e) => {
     e.preventDefault(); let ok = true;
@@ -123,7 +161,7 @@
     $('pName').textContent = ACC.name; $('avTxt').textContent = chuDau(ACC.name);
     const hop = document.querySelector('.cdd-user');
     if (hop) {
-      hop.querySelector('.name').textContent = ACC.name; hop.querySelector('.cdd-avatar').textContent = chuDau(ACC.name);
+      hop.querySelector('.name').textContent = ACC.name; if (!hop.querySelector('.cdd-avatar img')) hop.querySelector('.cdd-avatar').textContent = chuDau(ACC.name);
       const tenKhu = role === 'resident' && $('fArea').selectedOptions[0]?.text;
       if (tenKhu) { hop.querySelector('.meta').textContent = tenKhu; $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu; }
     }

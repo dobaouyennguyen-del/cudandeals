@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>R-01b Khám phá – Bản đồ – CuDanDeals.vn</title>
+  <title>Khám phá – Bản đồ – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -43,6 +43,7 @@
     @keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (max-width: 767.98px) { .pin .bub span.pct { display: none; } .pin .bub { padding: 4px; } .map .lbl { font-size: 18px; } .walk-tag { font-size: 10px; } }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="resident" data-active="explore">
 <div id="cdd-header"></div>
@@ -65,6 +66,7 @@
     </div>
   </div>
 
+  <div class="alert alert-warning small-2 py-2" role="note"><i class="bi bi-info-circle me-1"></i><b>Bản đồ minh họa.</b> Vị trí cửa hàng và thời gian đi bộ là dữ liệu mẫu (FR-3.6 mới làm một phần). Ưu đãi thật xem ở chế độ Danh sách.</div>
   <div class="position-relative search-lg mb-3">
     <i class="bi bi-search"></i>
     <input id="search" class="form-control" placeholder="Tìm theo tên quán, món ăn hoặc dịch vụ..." aria-label="Tìm kiếm ưu đãi">
@@ -111,7 +113,9 @@
 <script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
 <script src="../../js/map.js"></script>
-<script>
+<script type="module">
+  import { yeuCauDangNhap } from '../../js/phien.js';
+  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html, rồi mới dựng bản đồ
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
   // Sơ đồ khu, vị trí cửa hàng, đường đi bộ: dùng chung js/map.js
   const { COLORS, POS, HOME, route, meters, minutes } = CDDMap;
@@ -172,12 +176,12 @@
         <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="${CDDMap.directions(s.name, s.address)}"><i class="bi bi-sign-turn-right"></i>Chỉ đường</a>
       </div>
       <div class="fw-bold mb-1">${vs.length} ưu đãi tại quán</div>
-      ${vs.map(v => `<a class="mini-v" href="voucher-detail.html?id=${v.id}">
+      ${vs.map(v => `<div class="mini-v">
           <span class="b">${v.badge}</span>
           <span class="flex-fill"><span class="t d-block">${v.title}</span>
             <span class="small-2 ${v.daysLeft <= 3 ? 'text-accent fw-semibold' : 'text-muted-2'}">${v.daysLeft <= 3 ? '<span class="pulse-dot d-inline-block align-middle" style="width:7px;height:7px;margin-right:4px"></span>' : ''}Còn ${v.daysLeft} ngày · còn ${v.left}/${v.total} mã</span></span>
-          <i class="bi bi-chevron-right text-muted-2"></i></a>`).join('')}
-      <button class="btn btn-accent w-100 mt-2" data-code="${vs[0].id}"><i class="bi bi-ticket-perforated"></i>Nhận mã ${vs.length > 1 ? 'ưu đãi tốt nhất' : ''}</button>
+          </div>`).join('')}
+      <a class="btn btn-accent w-100 mt-2" href="explore.html"><i class="bi bi-compass"></i>Xem ưu đãi thật ở trang Khám phá</a>
       ${nearList.length ? `<hr><div class="small-2 fw-bold text-muted-2 text-uppercase mb-1">Gần bạn khác</div>
         ${nearList.map(n => `<button class="near" data-shop="${n.name}"><span class="ic" style="background:${COLORS[n.cat]}"><i class="bi ${D.categories.find(c => c.id === n.cat).icon}"></i></span>
           <span class="flex-fill"><b class="d-block small">${n.name}</b><span class="small-2 text-muted-2">${minutes(n.name)} phút đi bộ · ${n.list.filter(vOk).length} ưu đãi</span></span><i class="bi bi-chevron-right text-muted-2"></i></button>`).join('')}` : ''}

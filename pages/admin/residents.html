@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A-02 Quản lý cư dân – CuDanDeals.vn</title>
+  <title>Quản lý cư dân – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="admin" data-active="residents">
 <div id="cdd-header"></div>
@@ -33,50 +34,179 @@
     </tr></thead><tbody id="rows"></tbody></table>
   </div>
   <div class="d-flex justify-content-between align-items-center mt-3 small-2 text-muted-2"><span>Hiển thị <span id="shown"></span> cư dân</span>
-    <ul class="pagination mb-0"><li class="page-item disabled"><a class="page-link" href="#">‹</a></li><li class="page-item active"><a class="page-link" href="#">1</a></li><li class="page-item"><a class="page-link" href="#">2</a></li><li class="page-item"><a class="page-link" href="#">›</a></li></ul></div>
 </main>
 <div id="cdd-footer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  let tab = 'all', q = '', area = '';
-  D.areas.forEach(a => $('areaFilter').insertAdjacentHTML('beforeend', `<option>${a.name}</option>`));
-  function render() {
-    const total = D.areas.reduce((s, a) => s + a.residents, 0), locked = D.residents.filter(r => r.status === 'locked').length;
-    const k = [['Tổng cư dân', total.toLocaleString('vi-VN'), 'ic-blue', 'bi-people'], ['Khu dân cư', D.areas.length, 'ic-orange', 'bi-buildings'], ['Đăng ký tháng này', 132, 'ic-green', 'bi-person-plus'], ['Đang bị khóa', locked, 'ic-gray', 'bi-lock']];
-    $('kpis').innerHTML = k.map(([l, v, c, i]) => `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${v}</div></div></div>`).join('');
-    const cnt = (s) => s === 'all' ? D.residents.length : D.residents.filter(r => r.status === s).length;
-    $('tabs').innerHTML = [['all', 'Tất cả'], ['active', 'Hoạt động'], ['locked', 'Đã khóa']].map(([s, l]) => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${l} <span class="n">${cnt(s)}</span></button>`).join('');
-    const list = D.residents.filter(r => (tab === 'all' || r.status === tab) && (!area || r.area === area) && (r.name + r.email + r.phone).toLowerCase().includes(q.toLowerCase()));
-    $('shown').textContent = list.length;
-    $('rows').innerHTML = list.map((r, i) => `<tr>
-      <td><div class="d-flex align-items-center gap-3"><span class="cdd-avatar" style="background:#E0E7FF;color:var(--primary)">${r.initials}</span><div><div class="fw-semibold">${r.name}</div><div class="small-2 text-muted-2">${r.email} · ${r.phone}</div>
-        ${r.reason ? `<div class="small-2 text-danger">Lý do khóa: ${r.reason}</div>` : ''}</div></div></td>
-      <td class="small-2">${r.area}</td><td class="small-2">${r.joined}</td>
-      <td class="text-center fw-semibold">${r.received}</td><td class="text-center fw-semibold text-success">${r.used}</td>
-      <td>${r.status === 'active' ? '<span class="tag tag-success"><i class="bi bi-check-circle"></i>Hoạt động</span>' : '<span class="tag tag-danger"><i class="bi bi-lock"></i>Đã khóa</span>'}</td>
-      <td class="text-end text-nowrap">${r.status === 'active'
-        ? `<button class="btn btn-sm btn-light text-danger" data-lock="${D.residents.indexOf(r)}"><i class="bi bi-lock"></i>Khóa</button>`
-        : `<button class="btn btn-sm btn-outline-primary" data-unlock="${D.residents.indexOf(r)}"><i class="bi bi-unlock"></i>Mở khóa</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted-2 py-5">Không có cư dân nào.</td></tr>';
+<script type="module">
+  import { supabase } from '../../js/supabase-config.js';
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, hienNgay, anToan } from '../../js/phien.js';
+  import { khoaTaiKhoan } from '../../js/api-ban-quan-ly.js';
+
+  const $ = (id) => document.getElementById(id);
+  let DS = [], KHU = [], tab = 'all', q = '', area = '';
+
+  const vietTat = (ten) =>
+    String(ten || 'CD').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'CD';
+
+  async function taiLai() {
+    CDD.skeletonRows($('rows'), 5, 7);
+    const [resUser, resKhu] = await Promise.all([
+      supabase
+        .from('nguoi_dung')
+        .select('*')
+        .eq('vai_tro', 'cu_dan')
+        .order('ngay_tao', { ascending: false }),
+      supabase.from('khu_dan_cu').select('khu_dan_cu_id, ten_khu').order('ten_khu'),
+    ]);
+    if (resUser.error) throw resUser.error;
+    if (resKhu.error) throw resKhu.error;
+
+    // Đọc thêm bảng ma_uu_dai (nếu RLS cho phép) để đếm số mã đã nhận / đã dùng của từng cư dân
+    const demNhan = {}, demDung = {};
+    try {
+      const { data: dsMa } = await supabase.from('ma_uu_dai').select('*');
+      (dsMa || []).forEach((m) => {
+        const uid = m.cu_dan_id ?? m.nguoi_dung_id ?? m.user_id;
+        if (!uid) return;
+        demNhan[uid] = (demNhan[uid] || 0) + 1;
+        if (m.trang_thai === 'da_dung') demDung[uid] = (demDung[uid] || 0) + 1;
+      });
+    } catch (_) {}
+
+    KHU = resKhu.data || [];
+    const mapKhu = new Map(KHU.map((k) => [k.khu_dan_cu_id, k.ten_khu]));
+
+    // Nạp danh sách khu vào dropdown lọc (giữ lại lựa chọn hiện tại)
+    const curArea = area;
+    $('areaFilter').innerHTML = '<option value="">Tất cả khu dân cư</option>' +
+      KHU.map((k) => `<option value="${anToan(k.khu_dan_cu_id)}">${anToan(k.ten_khu)}</option>`).join('');
+    if (curArea) $('areaFilter').value = curArea;
+
+    DS = (resUser.data || []).map((u) => ({
+      id: u.user_id,
+      name: u.ho_ten || 'Cư dân',
+      initials: vietTat(u.ho_ten),
+      email: u.email || '',
+      phone: u.sdt || u.so_dien_thoai || '',
+      areaId: u.khu_dan_cu_id || '',
+      areaName: mapKhu.get(u.khu_dan_cu_id) || 'Chưa chọn khu',
+      joined: u.ngay_tao ? hienNgay(u.ngay_tao) : '—',
+      received: demNhan[u.user_id] || 0,
+      used: demDung[u.user_id] || 0,
+      status: u.trang_thai === 'bi_khoa' ? 'locked' : 'active',
+    }));
+
+    render();
   }
+
+  function render() {
+    const activeCnt = DS.filter((r) => r.status === 'active').length;
+    const lockedCnt = DS.filter((r) => r.status === 'locked').length;
+
+    const k = [
+      ['Tổng cư dân', DS.length.toLocaleString('vi-VN'), 'ic-blue', 'bi-people'],
+      ['Khu dân cư', KHU.length, 'ic-orange', 'bi-buildings'],
+      ['Đang hoạt động', activeCnt.toLocaleString('vi-VN'), 'ic-green', 'bi-check-circle'],
+      ['Đang bị khóa', lockedCnt.toLocaleString('vi-VN'), 'ic-gray', 'bi-lock'],
+    ];
+    $('kpis').innerHTML = k.map(([l, v, c, i]) =>
+      `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${v}</div></div></div>`
+    ).join('');
+
+    const cnt = (s) => (s === 'all' ? DS.length : DS.filter((r) => r.status === s).length);
+    $('tabs').innerHTML = [['all', 'Tất cả'], ['active', 'Hoạt động'], ['locked', 'Đã khóa']]
+      .map(([s, l]) => `<button class="pill ${s === tab ? 'active' : ''}" data-tab="${s}">${l} <span class="n">${cnt(s)}</span></button>`)
+      .join('');
+
+    const kw = q.trim().toLowerCase();
+    const list = DS.filter((r) =>
+      (tab === 'all' || r.status === tab) &&
+      (!area || r.areaId === area || r.areaName.toLowerCase() === area.toLowerCase()) &&
+      `${r.name} ${r.email} ${r.phone}`.toLowerCase().includes(kw)
+    );
+
+    $('shown').textContent = list.length;
+    $('rows').innerHTML = list.map((r) => `<tr>
+      <td><div class="d-flex align-items-center gap-3">
+        <span class="cdd-avatar" style="background:#E0E7FF;color:var(--primary)">${anToan(r.initials)}</span>
+        <div>
+          <div class="fw-semibold">${anToan(r.name)}</div>
+          <div class="small-2 text-muted-2">${anToan(r.email)}${r.phone ? ' · ' + anToan(r.phone) : ''}</div>
+        </div>
+      </div></td>
+      <td class="small-2">${anToan(r.areaName)}</td>
+      <td class="small-2">${r.joined}</td>
+      <td class="text-center fw-semibold">${r.received}</td>
+      <td class="text-center fw-semibold text-success">${r.used}</td>
+      <td>${r.status === 'active'
+        ? '<span class="tag tag-success"><i class="bi bi-check-circle"></i>Hoạt động</span>'
+        : '<span class="tag tag-danger"><i class="bi bi-lock"></i>Đã khóa</span>'}</td>
+      <td class="text-end text-nowrap">${r.status === 'active'
+        ? `<button class="btn btn-sm btn-light text-danger" data-lock="${r.id}"><i class="bi bi-lock"></i>Khóa</button>`
+        : `<button class="btn btn-sm btn-outline-primary" data-unlock="${r.id}"><i class="bi bi-unlock"></i>Mở khóa</button>`}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted-2 py-5">Không có cư dân nào.</td></tr>';
+  }
+
   $('rows').addEventListener('click', async (e) => {
     const l = e.target.closest('[data-lock]'), u = e.target.closest('[data-unlock]');
-    if (l) { const r = D.residents[l.dataset.lock];
-      const res = await CDD.confirm({ title: `Khóa tài khoản ${r.name}?`, message: 'Cư dân bị khóa sẽ không đăng nhập và nhận mã được nữa.', okText: 'Khóa tài khoản', okClass: 'btn-danger', reasonLabel: 'Lý do khóa', requireReason: true, icon: 'bi-lock', tone: 'danger' });
-      if (res.ok) { r.status = 'locked'; r.reason = res.reason; CDD.toast('Đã khóa tài khoản cư dân'); render(); } }
-    if (u) { const r = D.residents[u.dataset.unlock];
-      const res = await CDD.confirm({ title: `Mở khóa tài khoản ${r.name}?`, message: 'Cư dân sẽ dùng lại được bình thường.', okText: 'Mở khóa', icon: 'bi-unlock' });
-      if (res.ok) { r.status = 'active'; r.reason = ''; CDD.toast('Đã mở khóa tài khoản'); render(); } }
+    if (l) {
+      const r = DS.find((x) => x.id === l.dataset.lock);
+      if (!r) return;
+      const res = await CDD.confirm({
+        title: `Khóa tài khoản ${r.name}?`,
+        message: 'Cư dân bị khóa sẽ không đăng nhập và không nhận được mã ưu đãi cho đến khi được mở khóa.',
+        okText: 'Khóa tài khoản', okClass: 'btn-danger', icon: 'bi-lock', tone: 'danger',
+      });
+      if (!res.ok) return;
+      try {
+        await khoaTaiKhoan(r.id, true);
+        CDD.toast('Đã khóa tài khoản cư dân');
+        await taiLai();
+      } catch (err) {
+        CDD.toast(dichLoi(err));
+      }
+    }
+    if (u) {
+      const r = DS.find((x) => x.id === u.dataset.unlock);
+      if (!r) return;
+      const res = await CDD.confirm({
+        title: `Mở khóa tài khoản ${r.name}?`,
+        message: 'Cư dân sẽ đăng nhập và nhận mã ưu đãi lại được bình thường.',
+        okText: 'Mở khóa', okClass: 'btn-primary', icon: 'bi-unlock',
+      });
+      if (!res.ok) return;
+      try {
+        await khoaTaiKhoan(r.id, false);
+        CDD.toast('Đã mở khóa tài khoản cư dân');
+        await taiLai();
+      } catch (err) {
+        CDD.toast(dichLoi(err));
+      }
+    }
   });
+
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.pill'); if (b) { tab = b.dataset.tab; render(); } });
   $('search').addEventListener('input', (e) => { q = e.target.value; render(); });
   $('areaFilter').addEventListener('change', (e) => { area = e.target.value; render(); });
-  const qa = new URLSearchParams(location.search).get('area'); if (qa) { area = qa; $('areaFilter').value = qa; }
-  render();
+
+  (async () => {
+    const hoSo = await yeuCauVaiTro('ban_quan_ly');
+    hienNguoiDung(hoSo.ho_ten || 'Ban quản lý', 'Ban quản lý');
+    const qa = new URLSearchParams(location.search).get('area');
+    if (qa) area = qa;
+    try {
+      await taiLai();
+      if (qa) {
+        const matched = KHU.find((k) => k.khu_dan_cu_id === qa || k.ten_khu.toLowerCase() === qa.toLowerCase());
+        if (matched) { area = matched.khu_dan_cu_id; $('areaFilter').value = area; render(); }
+      }
+    } catch (err) {
+      $('rows').innerHTML = `<tr><td colspan="7" class="text-center text-muted-2 py-5">${anToan(dichLoi(err))}</td></tr>`;
+    }
+  })();
 </script>
 </body>
 </html>
