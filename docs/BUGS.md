@@ -4,6 +4,8 @@
 
 **Trạng thái: Đã sửa** trong Pull Request #3 (đã merge vào nhánh `develop`) và đã kiểm chứng trên bản Staging ngày 07/12/2026. Chưa phát hành lên Production.
 
+**Cập nhật ngày 11/12/2026: Đã phát hành lên Production** trong phiên bản v1.0.0. Pull Request #28 (từ `develop`) đã merge vào `main` và được gắn tag `v1.0.0`. Hàm `taiVi` trong `js/api-cu-dan.js` của bản v1.0.0 đọc giờ dùng từ cột `thoi_diem_dung`. TC-06 đạt trong lần chạy `npm run test:ci` của phiên bản này.
+
 **Mức độ nghiêm trọng: Thấp.** Chỉ ảnh hưởng phần hiển thị lịch sử trong Ví. Việc xác nhận mã và lưu giờ dùng vào database vẫn đúng.
 
 ### Bước tái hiện

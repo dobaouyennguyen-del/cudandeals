@@ -1,3 +1,5 @@
+LƯU Ý: Đây là các liên kết lưu lại quy trình thiết kế cũ (nhập giao diện vào Figma), không phải liên kết demo hiện tại. Trang Chi tiết voucher thật dùng mã UUID từ Supabase, nên các liên kết có id mẫu bên dưới không mở được voucher thật.
+
 LINK DAN VAO html.to.design (da kem fx=off de tat hieu ung hien dan)
 Ten frame dat theo dong ten. Moi Page trong Figma = 1 nhom (1. Public, 2. Cu dan...).
 Lam PHAN A truoc (25 man chinh). PHAN B la trang thai/popup phu, lam sau neu con luot import.

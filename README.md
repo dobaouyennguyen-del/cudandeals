@@ -11,9 +11,13 @@ Website ưu đãi dành riêng cho cư dân. Cư dân tìm, nhận và dùng mã
 - **Ngoài phạm vi:** thanh toán, ứng dụng di động riêng, GPS thời gian thực
 - **Trình duyệt hỗ trợ:** Chrome và Edge (NFR-2)
 
+## Phiên bản
+
+Phiên bản hiện tại: **v1.0.0** (nhánh `main`, tag `v1.0.0`). Địa chỉ chính là bản triển khai trên Vercel.
+
 ## Liên kết
 
-- **Demo:** https://cudandeals.vercel.app/
+- **Địa chỉ chính (Vercel, Production):** https://cudandeals.vercel.app/
 - **Bản dự phòng (GitHub Pages):** https://dobaouyennguyen-del.github.io/cudandeals/
 - **Mã nguồn:** https://github.com/dobaouyennguyen-del/cudandeals
 - **Tài liệu thiết kế:** `design/index.html`
@@ -31,7 +35,7 @@ Website ưu đãi dành riêng cho cư dân. Cư dân tìm, nhận và dùng mã
 | Tạo voucher bằng AI (FR-5.1) | Server Node.js trên Vercel (`server/`); khóa API chỉ nằm ở biến môi trường của Vercel |
 | Triển khai trang web | Vercel (địa chỉ chính), GitHub Pages (bản dự phòng) |
 
-Trang cần Internet để tải Bootstrap, icon, font, Chart.js và qrcode.js từ CDN. Các màn chưa nối Supabase vẫn dùng dữ liệu mẫu trong `js/mock-data.js`.
+Trang cần Internet để tải Bootstrap, icon, font, Chart.js và qrcode.js từ CDN. Các màn của ba vai trò đều đọc dữ liệu thật từ Supabase, trừ màn bản đồ R-01b (`pages/resident/explore-map.html`) vẫn là bản minh họa dùng dữ liệu mẫu trong `js/mock-data.js`. Trang chủ công khai (`index.html`) cũng dùng tệp này cho phần ưu đãi và nhận xét giới thiệu, có ghi nhãn "minh họa".
 
 ## Tài khoản thử
 
@@ -69,7 +73,7 @@ js/api-cu-dan.js                            Truy vấn và hàm của cư dân
 js/api-doi-tac.js                           Truy vấn và hàm của đối tác (gồm địa chỉ server AI)
 js/api-ban-quan-ly.js                       Truy vấn và hàm của Ban quản lý
 js/charts.js, js/map.js, js/effects.js      Biểu đồ, sơ đồ khu dân cư, hiệu ứng
-js/mock-data.js                             Dữ liệu mẫu cho các màn chưa nối Supabase
+js/mock-data.js                             Dữ liệu mẫu cho bản đồ minh họa R-01b và trang chủ
 js/auth.js, js/firebase-config.js           Bản cũ viết cho Firebase, không còn dùng
 database/                                   File SQL, chạy theo số thứ tự (xem hướng dẫn triển khai)
 server/                                     Server Node.js gọi AI, triển khai trên Vercel
@@ -111,7 +115,32 @@ assets/img/                                 Ảnh minh họa
 
 ## Kiểm thử
 
-Bộ kiểm thử gồm 13 trường hợp: 6 unit, 6 integration và 1 E2E. Các tài liệu kiểm thử được lưu trong thư mục `docs/`:
+### Kiểm thử tự động của phiên bản 1.0.0
+
+Lệnh kiểm thử dùng cho CI, chạy với múi giờ Asia/Ho_Chi_Minh:
+
+```
+TZ=Asia/Ho_Chi_Minh npm run test:ci
+```
+
+Trên PowerShell: `$env:TZ="Asia/Ho_Chi_Minh"; npm run test:ci`.
+
+Lần chạy ngày 11/12/2026 trên mã của phiên bản 1.0.0: 53 ca, 53 đạt, 0 không đạt.
+
+| Tệp | Nhóm | Số ca |
+|---|---|---|
+| `tests/unit/ui.test.mjs` | Giao diện nhận mã và Ví voucher | 6 |
+| `tests/unit/analytics.test.mjs` | Google Analytics và ghi nhận lỗi | 6 |
+| `tests/integration/sql.test.mjs` | Hàm nhận, trả, xác nhận mã và thông báo | 10 |
+| `tests/integration/danh-gia.test.mjs` | Điểm đánh giá voucher | 9 |
+| `tests/integration/rls.test.mjs` | Phân quyền RLS | 22 |
+| **Tổng** | | **53** |
+
+GitHub Actions (`.github/workflows/ci.yml`) chạy lệnh này khi có push hoặc Pull Request vào `develop` và `main`. Bài E2E (`tests/e2e/claim.test.mjs`) không nằm trong `test:ci`, chạy riêng bằng `npm test` khi có dự án Supabase test.
+
+### Kiểm thử bài thực hành (TC-01 đến TC-13)
+
+Bộ kiểm thử của bài thực hành gồm 13 trường hợp: 6 unit, 6 integration và 1 E2E. Các tài liệu kiểm thử được lưu trong thư mục `docs/`:
 
 - [Kế hoạch kiểm thử](docs/TEST_PLAN.md)
 - [Bảng trường hợp kiểm thử](docs/TEST_CASES.md)

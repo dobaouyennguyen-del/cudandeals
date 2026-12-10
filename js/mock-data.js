@@ -1,7 +1,8 @@
 /* ==========================================================
-   CuDanDeals.vn – DỮ LIỆU MẪU (chỉ dùng cho giai đoạn giao diện)
-   Phase 3 sẽ thay bằng dữ liệu đọc từ Firestore với cùng cấu trúc
-   (xem mục 11 – Firebase Data Models trong CUDANDEALS_PROJECT_SUMMARY.md)
+   CuDanDeals.vn – DỮ LIỆU MẪU
+   Phiên bản v1.0.0 chỉ dùng tệp này cho bản đồ minh họa R-01b
+   (pages/resident/explore-map.html) và phần giới thiệu của trang chủ (index.html).
+   Các màn khác đọc dữ liệu thật từ Supabase qua js/api-*.js.
    ========================================================== */
 window.CDD_DATA = {
   currentUser: { name: 'Hoàng Giang', initials: 'HG', area: 'sunrise', areaName: 'Khu dân cư Sunrise', email: 'hoanggiang@gmail.com', phone: '0912 345 678' },

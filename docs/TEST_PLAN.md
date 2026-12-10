@@ -1,5 +1,7 @@
 # Kế hoạch kiểm thử CuDanDeals (Nhóm 13, IE104)
 
+## Kiểm thử bài thực hành (TC-01 đến TC-13)
+
 **Phạm vi.** Nhóm lựa chọn kiểm thử ba chức năng chính trong quá trình nhận và sử dụng mã ưu đãi:
 
 - **Nhận mã:** cư dân bấm nhận voucher, hệ thống giữ chỗ một lượt và cấp mã dạng CDD-XXXXXXXX.
@@ -28,3 +30,20 @@ Nhóm chọn ba chức năng này vì đây là nghiệp vụ cốt lõi của h
 - Văn Thanh Thảo: E2E test (TC-13), dự án Supabase test và theo dõi BUG-01.
 
 Cả nhóm cùng chạy lại `npm test`, đối chiếu kết quả.
+## Kiểm thử CI của phiên bản 1.0.0
+
+Phần trên là kế hoạch của bài thực hành (13 ca, kết quả ngày 04/12 và 07/12/2026), được giữ nguyên làm lịch sử. Đến phiên bản 1.0.0, bộ kiểm thử tự động được mở rộng và chạy trên GitHub Actions.
+
+**Phạm vi.** Lệnh `npm run test:ci` chạy 53 ca trong 5 tệp:
+
+| Tệp | Mức | Số ca | Nội dung |
+|---|---|---:|---|
+| `tests/unit/ui.test.mjs` | Unit | 6 | Thông báo lỗi khi nhận mã, số lượt còn lại, Ví voucher (TC-01 đến TC-06 của bài thực hành) |
+| `tests/unit/analytics.test.mjs` | Unit | 6 | Nạp Google Analytics chỉ trên Production, gửi sự kiện `app_error` và các trường hợp bỏ qua |
+| `tests/integration/sql.test.mjs` | Integration | 10 | Hàm `nhan_ma`, `tra_ma`, `xac_nhan_ma` (TC-07 đến TC-12 của bài thực hành) và thông báo trong `database/08_thong_bao.sql` |
+| `tests/integration/danh-gia.test.mjs` | Integration | 9 | Hàm điểm đánh giá trong `database/12_diem_danh_gia.sql`: điểm trung bình, phân bố sao, không lộ dữ liệu nhạy cảm, quyền gọi hàm |
+| `tests/integration/rls.test.mjs` | Integration | 22 | Phân quyền RLS: 20 ca tương ứng `database/05_kiem_thu_rls.sql` trên 6 tài khoản mẫu và 2 ca về khóa tài khoản |
+
+**Môi trường.** Node 24 trên GitHub Actions (`.github/workflows/ci.yml`), biến `TZ=Asia/Ho_Chi_Minh`. Các ca integration dùng PGlite, không kết nối dự án Supabase. CI chạy khi có push hoặc Pull Request vào `develop` và `main`. Bài E2E (TC-13) không nằm trong CI, chạy riêng bằng `npm test` trên dự án Supabase test.
+
+**Kết quả.** Lần chạy ngày 11/12/2026 trên mã của phiên bản 1.0.0: 53/53 đạt. Chi tiết từng ca ở `docs/TEST_CASES.md`.
