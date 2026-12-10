@@ -113,7 +113,9 @@
 <script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
 <script src="../../js/map.js"></script>
-<script>
+<script type="module">
+  import { yeuCauDangNhap } from '../../js/phien.js';
+  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html, rồi mới dựng bản đồ
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
   // Sơ đồ khu, vị trí cửa hàng, đường đi bộ: dùng chung js/map.js
   const { COLORS, POS, HOME, route, meters, minutes } = CDDMap;

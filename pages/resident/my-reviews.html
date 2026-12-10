@@ -34,7 +34,8 @@
 <script src="../../js/components.js"></script>
 <script type="module">
   import { taiVi } from '../../js/api-cu-dan.js';
-  import { anToan } from '../../js/phien.js';
+  import { anToan, yeuCauDangNhap } from '../../js/phien.js';
+  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html
 
   const $ = (id) => document.getElementById(id);
   // Ví đã gắn sẵn đánh giá (w.review) vào từng mã đã dùng; phải đọc xong trước khi vẽ

@@ -140,6 +140,7 @@
     const so = (id) => $(id).value === '' ? null : Number($(id).value);
     const hoaDon = so('bill'), tietKiem = so('saving');
     if ((hoaDon !== null && !(hoaDon >= 0)) || (tietKiem !== null && !(tietKiem >= 0))) { showResult(false, code, null, 'Số tiền phải là số từ 0 trở lên.'); return; }
+    if (hoaDon !== null && tietKiem !== null && tietKiem > hoaDon) { showResult(false, code, null, 'Số tiền tiết kiệm không được lớn hơn tổng hóa đơn.'); return; }
     const btn = $('redeemBtn'); btn.disabled = true;
     try {
       const kq = await xacNhanMa(code, hoaDon, tietKiem);

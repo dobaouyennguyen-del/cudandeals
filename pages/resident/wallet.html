@@ -180,7 +180,8 @@
 <script src="../../js/components.js"></script>
 <script type="module">
   import { taiVi } from '../../js/api-cu-dan.js';
-  import { anToan } from '../../js/phien.js';
+  import { anToan, yeuCauDangNhap } from '../../js/phien.js';
+  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html
   // Mục 5.7: đọc ví thật (phải xong TRƯỚC khi vẽ). WALLET có dạng { saved, unused, used, expired }
   let WALLET;
   try { WALLET = await taiVi(); }
@@ -249,14 +250,14 @@
       act = '';
     }
     const href = `voucher-detail.html?id=${v.id}&from=wallet`, st = stubOf(v);
-    return `<div class="tkh-wrap ${tab === 'expired' ? 'expired' : ''}"><div class="tkh" data-href="${href}" role="link" tabindex="0" aria-label="Xem chi tiết ${v.title}">
+    return `<div class="tkh-wrap ${tab === 'expired' ? 'expired' : ''}"><div class="tkh" data-href="${href}" role="link" tabindex="0" aria-label="Xem chi tiết ${anToan(v.title)}">
       <div class="tkh-stub ${tab === 'expired' ? 'gray' : st.cls}"><div class="big">${st.big}</div><div class="sm">${st.sm}</div></div>
       <div class="tkh-body">
-        <div class="thumb"><img src="${CDD.IMG}${v.img}" alt="${v.shop}"></div>
+        <div class="thumb"><img src="${anToan(CDD.imgSrc(v.img))}" alt="${anToan(v.shop)}"></div>
         <div class="flex-fill" style="min-width:0">
           <div class="d-flex flex-wrap gap-2 align-items-center mb-1">${tag}${CDD.scopeTag(v)}</div>
-          <div class="vcard-shop text-truncate">${v.shop}</div>
-          <a class="ttl text-decoration-none text-reset" href="${href}">${v.title}</a>
+          <div class="vcard-shop text-truncate">${anToan(v.shop)}</div>
+          <a class="ttl text-decoration-none text-reset" href="${href}">${anToan(v.title)}</a>
           <div class="small-2 text-muted-2 mt-1">${info}</div>
           ${w.review ? `<div class="my-review"><span class="rating">${CDD.stars(w.review.stars)}</span>${w.review.text ? ` “${anToan(w.review.text)}”` : ''} <a href="my-reviews.html" class="ms-1">Xem / Sửa</a></div>` : ''}
         </div>
@@ -315,7 +316,7 @@
 
     $('recent').innerHTML = usedThisMonth.map((w) => {
       const v = V(w.v);
-      return `<div class="recent"><img src="${CDD.IMG}${v.img}" alt=""><div style="min-width:0"><div class="fw-bold small text-truncate">${v.title}</div><div class="small-2 text-muted-2">${v.shop} · ${w.usedAt.split('· ').pop()}</div></div><span class="amt">−${money(w.saved)}</span></div>`;
+      return `<div class="recent"><img src="${anToan(CDD.imgSrc(v.img))}" alt=""><div style="min-width:0"><div class="fw-bold small text-truncate">${anToan(v.title)}</div><div class="small-2 text-muted-2">${anToan(v.shop)} · ${w.usedAt.split('· ').pop()}</div></div><span class="amt">−${money(w.saved)}</span></div>`;
     }).join('');
 
     function playSavings() {

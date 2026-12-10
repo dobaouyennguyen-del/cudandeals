@@ -143,6 +143,7 @@ export function chuyenVoucher(r, luot, khu = {}, dg = null) {
     conditions: Array.isArray(r.dieu_kien) ? r.dieu_kien : undefined,
     address: ch.dia_chi || '',
     img: r.anh || '',
+    khuTen: khu[r.khu_dan_cu_id] || '',   // tên khu của voucher riêng khu (khu = { khu_dan_cu_id: ten_khu })
     rating: dg && dg.so > 0 ? Number(dg.diem) : null,   // null = chưa có đánh giá (FR-7.3)
     reviews: dg ? dg.so : 0,
     hot: false,
@@ -187,18 +188,27 @@ async function layNganhHang() {
   }));
 }
 
+// Tên các khu dân cư để ghi nhãn "Riêng khu ...". Lỗi thì trả {} và nhãn rơi về "Riêng khu của bạn"
+async function layTenKhu() {
+  const { data, error } = await supabase.from('khu_dan_cu').select('khu_dan_cu_id, ten_khu');
+  if (error) return {};
+  return Object.fromEntries((data || []).map((k) => [k.khu_dan_cu_id, k.ten_khu]));
+}
+
 export async function taiDuLieuKhamPha() {
   const rows = await layDanhSachVoucher();
   const ids = rows.map((r) => r.voucher_id);
-  const [luot, categories, luu, diem] = await Promise.all([
+  const [luot, categories, luu, diem, tenKhu] = await Promise.all([
     ids.length ? layLuotConLai(ids) : [],
     layNganhHang(),
     layVoucherDaLuu(),
     layDiemDanhGia(ids),
+    layTenKhu(),
   ]);
   const map = luotTheoId(ids, luot);
   const D = window.CDD_DATA || (window.CDD_DATA = {});   // ghi vào CHÍNH đối tượng này, không tạo đối tượng mới
-  D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id], {}, diem[r.voucher_id]));
+  D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id], tenKhu, diem[r.voucher_id]));
+  D.tenKhu = tenKhu;
   D.categories = categories;
   D.savedIds = luu.map((x) => x.voucher_id);
   if (window.CDD && window.CDD.syncSaved) window.CDD.syncSaved(D.savedIds);
@@ -214,7 +224,7 @@ export async function taiDuLieuChiTiet(id) {
     layLuotConLai([id]),
     layChiTietDanhGia(id).catch((e) => { console.warn('Chưa tải được đánh giá:', e.message); return null; }),
   ]);
-  const v = chuyenVoucher(r, luotTheoId([id], luot)[id], {}, ct ? { diem: ct.diem_trung_binh, so: ct.so_danh_gia } : null);
+  const v = chuyenVoucher(r, luotTheoId([id], luot)[id], D.tenKhu || {}, ct ? { diem: ct.diem_trung_binh, so: ct.so_danh_gia } : null);
   v.danhGia = ct;   // null = không tải được: trang hiện thông báo thay vì "Chưa có đánh giá"
   const i = D.vouchers.findIndex((x) => x.id === v.id);
   if (i >= 0) D.vouchers[i] = v; else D.vouchers.push(v);
@@ -360,7 +370,10 @@ export async function taiVi() {
   const wallet = { saved: [], unused: [], used: [], expired: [] };
 
   for (const m of maRows) {
-    const nhom = NHOM_MA[m.trang_thai];
+    let nhom = NHOM_MA[m.trang_thai];
+    // Database chỉ đổi mã quá hạn giữ sang het_han khi cư dân nhận mã khác; xac_nhan_ma thì từ chối mã quá hạn ngay.
+    // Nên mã còn "chưa dùng" mà đã quá hạn giữ phải hiện ở tab Hết hạn.
+    if (nhom === 'unused' && m.han_giu_cho && new Date(m.han_giu_cho).getTime() <= Date.now()) nhom = 'expired';
     if (!nhom) continue;
     const id = m.voucher_id;
     if (!tim(id)) {   // voucher không nằm trong danh sách Khám phá (đã hết hạn/ẩn): dựng từ dữ liệu đi kèm mã

@@ -19,6 +19,29 @@ export async function dangXuat() {
   location.href = trang('login.html');
 }
 
+/* Trang dùng chung cho mọi vai trò (Hồ sơ, Chi tiết voucher): chỉ cần đăng nhập hợp lệ, không giới hạn vai trò.
+   - Chưa đăng nhập                       → login.html?next=...
+   - Không có hồ sơ hoặc tài khoản bị khóa → đăng xuất, về login.html (?locked=1 nếu bị khóa)
+   - Truy vấn hồ sơ bị lỗi (mạng, tạm thời) → giữ nguyên phiên, không đăng xuất
+   Trả về { session, hoSo }. Cũng chỉ là kiểm tra ở giao diện; quyền thật do RLS quyết định. */
+export async function yeuCauDangNhap() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    location.replace(trang('login.html') + '?next=' + encodeURIComponent(location.pathname + location.search));
+    return new Promise(() => {});          // dừng mã của trang trong lúc trình duyệt chuyển trang
+  }
+  const { data: hoSo, error } = await supabase.from('nguoi_dung')
+    .select('user_id, vai_tro, trang_thai').eq('user_id', session.user.id).maybeSingle();
+  // Lỗi mạng hoặc lỗi tạm thời: không đăng xuất. Quyền thật vẫn do RLS ở database chặn.
+  if (error) return { session, hoSo: null };
+  if (!hoSo || hoSo.trang_thai === 'bi_khoa') {
+    await supabase.auth.signOut();
+    location.replace(trang('login.html') + (hoSo ? '?locked=1' : ''));
+    return new Promise(() => {});
+  }
+  return { session, hoSo };
+}
+
 /* Kiểm tra người đang mở trang có đúng vai trò không (ĐH-01, ĐH-02, ĐH-04).
    - Chưa đăng nhập            → login.html?next=...
    - Tài khoản bị khóa         → đăng xuất, về login.html?locked=1

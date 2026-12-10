@@ -228,7 +228,8 @@
 <script src="../../js/map.js"></script>
 <script type="module">
   import { taiDuLieuChiTiet } from '../../js/api-cu-dan.js';
-  import { anToan } from '../../js/phien.js';
+  import { anToan, yeuCauDangNhap } from '../../js/phien.js';
+  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   // Mục 5.6: đọc một voucher theo id (phải xong TRƯỚC khi vẽ)
@@ -241,15 +242,14 @@
   const ct = v.danhGia;   // kết quả RPC chi_tiet_danh_gia_voucher (null nếu không tải được)
   document.title = `${v.title} – CuDanDeals.vn`;
 
-  $('heroImg').src = CDD.IMG + v.img; $('heroImg').alt = v.shop;
+  $('heroImg').src = CDD.imgSrc(v.img); $('heroImg').alt = v.shop;
   $('heroDisc').textContent = v.badge; $('heroCat').textContent = cat.name; $('heroShop').textContent = v.shop;
   if (v.hot) $('heroHot').classList.remove('d-none');
   if (q.get('from') === 'wallet') { $('back').href = 'wallet.html'; $('back').lastChild.textContent = 'Quay lại Ví voucher'; }
 
-  // ---- Ảnh cửa hàng: ảnh của voucher + ảnh cùng ngành (Phase 3: lấy từ hồ sơ cửa hàng B-02) ----
-  const EXTRA = { coffee: ['coffee-front.jpg', 'coffee-drinks.jpg', 'coffee-service.jpg', 'coffee-seating.jpg', 'coffee-counter.jpg', 'coffee-barista.jpg', 'tea-shop.jpg'] };
-  const pics = [...new Set([v.img, ...(D.vouchers || []).filter(o => o.cat === v.cat).map(o => o.img), ...(EXTRA[v.cat] || [])])];
-  const thumb = (i) => `<button type="button" data-img="${i}" aria-label="Xem ảnh lớn"><img src="${CDD.IMG}${i}" alt="Ảnh ${v.shop}" loading="lazy"></button>`;
+  // ---- Ảnh: chỉ dùng ảnh của chính voucher này (không ghép ảnh quán khác cùng ngành) ----
+  const pics = v.img ? [v.img] : [];
+  const thumb = (i) => `<button type="button" data-img="${anToan(i)}" aria-label="Xem ảnh lớn"><img src="${anToan(CDD.imgSrc(i))}" alt="Ảnh ${anToan(v.shop)}" loading="lazy"></button>`;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || q.get('fx') === 'off';
   if (pics.length >= 4 && !still) {
     // nhân đôi dải ảnh để chạy vòng liền mạch
@@ -262,7 +262,7 @@
   $('gallery').addEventListener('click', (e) => {
     const b = e.target.closest('[data-img]'); if (!b || $('heroImg').src.endsWith(b.dataset.img)) return;
     $('heroImg').classList.add('out');
-    setTimeout(() => { $('heroImg').src = CDD.IMG + b.dataset.img; $('heroImg').classList.remove('out'); }, 300);
+    setTimeout(() => { $('heroImg').src = CDD.imgSrc(b.dataset.img); $('heroImg').classList.remove('out'); }, 300);
     markOn(b.dataset.img);
     $('heroImg').closest('.hero').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -282,7 +282,7 @@
   }
   $('addr').textContent = $('addr2').textContent = v.address;
   $('desc').textContent = v.desc || v.title + '.';
-  $('cond').innerHTML = (v.conditions || ['Mỗi cư dân 1 mã', 'Hạn dùng đến ' + v.end]).map(c => `<li>${c}</li>`).join('');
+  $('cond').innerHTML = (v.conditions || [...(v.cond ? [v.cond] : []), 'Mỗi cư dân 1 mã', 'Hạn dùng đến ' + v.end]).map(c => `<li>${anToan(c)}</li>`).join('');
 
   // FR-7.3: tỷ lệ từng mức sao và bình luận thật. Mọi chuỗi người dùng nhập đều qua anToan().
   if (coDG && ct) {
@@ -320,7 +320,7 @@
     ['bi-clock-history', 'Khung giờ', v.time || 'Cả ngày'],
     ['bi-calendar-event', 'Hạn dùng', v.end],
     ['bi-people', 'Đã nhận', claimed != null ? `${claimed} người` : '—'],
-  ].map(([ic, k, val]) => `<div><div class="ic"><i class="bi ${ic}"></i></div><div class="k">${k}</div><div class="val">${val}</div></div>`).join('');
+  ].map(([ic, k, val]) => `<div><div class="ic"><i class="bi ${ic}"></i></div><div class="k">${k}</div><div class="val">${anToan(val)}</div></div>`).join('');
   $('aClaimed').textContent = claimed ?? '—';
   $('aLeft').textContent = `Còn ${v.left}${v.total ? '/' + v.total : ''} mã`; $('aLeft').className = low ? 'text-accent' : '';
   if (v.total) {
@@ -344,7 +344,7 @@
     CDDMap.mount($('map'));
     const p = CDDMap.pct(CDDMap.POS[v.shop]);
     const label = /MUA 1 TẶNG 1/.test(v.badge) ? '1+1' : /^TẶNG/.test(v.badge) ? 'Quà' : v.badge.replace('GIẢM ', '-');
-    $('pins').innerHTML = `<span class="pin sel" style="left:${p.left};top:${p.top};animation-delay:.2s"><span class="tip" style="opacity:1">${v.shop}</span>
+    $('pins').innerHTML = `<span class="pin sel" style="left:${p.left};top:${p.top};animation-delay:.2s"><span class="tip" style="opacity:1">${anToan(v.shop)}</span>
       <span class="bub"><span class="ic" style="background:${CDDMap.COLORS[v.cat]}"><i class="bi ${cat.icon}"></i></span><span class="pct">${label}</span></span></span>`;
     CDDMap.showRoute(v.shop);
     const min = CDDMap.minutes(v.shop), dir = CDDMap.directions(v.shop, v.address);
@@ -385,10 +385,10 @@
     document.body.classList.add('is-unavail');
     document.title = 'Voucher không còn khả dụng – CuDanDeals.vn';
     $('unavail').innerHTML = `<div class="cdd-card ua-card">
-      <div class="ua-img"><img src="${CDD.IMG}${v.img}" alt="${v.shop}"><span class="ua-badge"><i class="bi ${exp ? 'bi-hourglass-bottom' : 'bi-x-octagon'} me-1"></i>${exp ? 'ĐÃ HẾT HẠN' : 'ĐÃ BỊ GỠ'}</span></div>
+      <div class="ua-img"><img src="${anToan(CDD.imgSrc(v.img))}" alt="${anToan(v.shop)}"><span class="ua-badge"><i class="bi ${exp ? 'bi-hourglass-bottom' : 'bi-x-octagon'} me-1"></i>${exp ? 'ĐÃ HẾT HẠN' : 'ĐÃ BỊ GỠ'}</span></div>
       <h1 class="h4 fw-bold mt-4 mb-2">Voucher không còn khả dụng</h1>
-      <p class="mb-1"><b>${v.title}</b></p>
-      <p class="small-2 text-muted-2 mb-3">${v.shop} · ${v.address}</p>
+      <p class="mb-1"><b>${anToan(v.title)}</b></p>
+      <p class="small-2 text-muted-2 mb-3">${anToan(v.shop)} · ${anToan(v.address)}</p>
       <p class="text-muted-2">${exp ? `Ưu đãi này đã hết hạn ngày <b class="text-body">${v.end}</b> nên không thể xem chi tiết hay nhận mã nữa.`
                                    : 'Ưu đãi này đã được Ban quản lý gỡ khỏi hệ thống nên không thể xem chi tiết hay nhận mã nữa.'}</p>
       <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
