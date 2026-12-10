@@ -239,7 +239,7 @@
   const D = window.CDD_DATA;
   const cat = (D.categories || []).find(c => c.id === v.cat) || { name: '', icon: 'bi-tag' };
   const ct = v.danhGia;   // kết quả RPC chi_tiet_danh_gia_voucher (null nếu không tải được)
-  document.title = `R-02 ${v.title} – CuDanDeals.vn`;
+  document.title = `${v.title} – CuDanDeals.vn`;
 
   $('heroImg').src = CDD.IMG + v.img; $('heroImg').alt = v.shop;
   $('heroDisc').textContent = v.badge; $('heroCat').textContent = cat.name; $('heroShop').textContent = v.shop;

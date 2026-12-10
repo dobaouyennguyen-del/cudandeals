@@ -139,7 +139,7 @@
       $('activeView').classList.toggle('d-none', choDuyetHoSo);
       $('chaoCho').textContent = 'Chào mừng, ' + ch.ten_cua_hang + '!';
       if (choDuyetHoSo) {
-        document.title = 'B-00 Đối tác chờ duyệt – CuDanDeals.vn';
+        document.title = 'Đối tác chờ duyệt – CuDanDeals.vn';
         document.querySelectorAll('.cdd-nav a').forEach(a => { if (!/dashboard|store-profile/.test(a.href)) a.classList.add('d-none'); });
         return;
       }
