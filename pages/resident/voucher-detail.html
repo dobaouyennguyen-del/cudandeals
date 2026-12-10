@@ -121,7 +121,7 @@
         <div class="d-flex flex-wrap gap-2 mb-2" id="tags"></div>
         <div class="big-title mb-2" id="title"></div>
         <div class="d-flex flex-wrap gap-3 small-2">
-          <span><span class="rating" id="rStars"></span> <b id="rAvg"></b> <a href="#reviews">(<span id="rCount"></span> đánh giá)</a></span>
+          <span id="rHead"><span class="rating" id="rStars"></span> <b id="rAvg"></b> <a href="#reviews">(<span id="rCount"></span> đánh giá)</a></span>
           <span class="text-muted-2"><i class="bi bi-geo-alt me-1"></i><span id="addr"></span></span>
         </div>
         <div class="vinfo" id="vinfo"></div>
@@ -158,7 +158,7 @@
       <!-- Đánh giá – FR-7.3 -->
       <section class="cdd-card" id="reviews">
         <div class="section-title">Đánh giá từ cư dân</div>
-        <div class="row g-4 align-items-center mb-4">
+        <div class="row g-4 align-items-center mb-4" id="rSummary">
           <div class="col-sm-4 text-center">
             <div class="display-5 fw-bold" id="rAvg2"></div>
             <div class="rating fs-6" id="rStars2"></div>
@@ -227,6 +227,7 @@
 <script src="../../js/map.js"></script>
 <script type="module">
   import { taiDuLieuChiTiet } from '../../js/api-cu-dan.js';
+  import { anToan } from '../../js/phien.js';
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   // Mục 5.6: đọc một voucher theo id (phải xong TRƯỚC khi vẽ)
@@ -236,7 +237,7 @@
   if (!v) { CDD.toast('Không tìm thấy voucher hoặc bạn không có quyền xem.'); setTimeout(() => location.href = 'explore.html', 1500); throw new Error('Không tìm thấy voucher'); }
   const D = window.CDD_DATA;
   const cat = (D.categories || []).find(c => c.id === v.cat) || { name: '', icon: 'bi-tag' };
-  const reviews = (D.reviews || []).filter(r => r.voucher === v.id);
+  const ct = v.danhGia;   // kết quả RPC chi_tiet_danh_gia_voucher (null nếu không tải được)
   document.title = `R-02 ${v.title} – CuDanDeals.vn`;
 
   $('heroImg').src = CDD.IMG + v.img; $('heroImg').alt = v.shop;
@@ -269,27 +270,41 @@
     ? `<span class="tag tag-warning"><span class="pulse-dot" style="width:7px;height:7px;margin-right:4px"></span>Còn ${v.daysLeft} ngày</span>`
     : `<span class="tag tag-muted"><i class="bi bi-clock"></i>Còn ${v.daysLeft} ngày</span>`);
   $('title').textContent = v.title;
-  $('rStars').innerHTML = $('rStars2').innerHTML = CDD.stars(v.rating);
-  $('rAvg').textContent = $('rAvg2').textContent = v.rating.toFixed(1);
-  $('rCount').textContent = $('rCount2').textContent = v.reviews;
+  const coDG = v.reviews > 0;
+  if (coDG) {
+    $('rStars').innerHTML = $('rStars2').innerHTML = CDD.stars(v.rating);
+    $('rAvg').textContent = $('rAvg2').textContent = v.rating.toFixed(1);
+    $('rCount').textContent = $('rCount2').textContent = v.reviews;
+  } else {
+    $('rHead').innerHTML = '<a href="#reviews" class="text-muted-2">Chưa có đánh giá</a>';
+    $('rSummary').classList.add('d-none');
+  }
   $('addr').textContent = $('addr2').textContent = v.address;
   $('desc').textContent = v.desc || v.title + '.';
   $('cond').innerHTML = (v.conditions || ['Mỗi cư dân 1 mã', 'Hạn dùng đến ' + v.end]).map(c => `<li>${c}</li>`).join('');
 
-  const dist = [72, 18, 6, 3, 1];
-  $('dist').innerHTML = dist.map((p, i) => `<div class="d-flex align-items-center gap-2 small-2 mb-1"><span style="width:34px">${5 - i} <i class="bi bi-star-fill text-warning"></i></span><div class="bar"><span style="width:${p}%"></span></div><span class="text-muted-2" style="width:34px">${p}%</span></div>`).join('');
-  $('reviewList').innerHTML = reviews.map(r => `
+  // FR-7.3: tỷ lệ từng mức sao và bình luận thật. Mọi chuỗi người dùng nhập đều qua anToan().
+  if (coDG && ct) {
+    $('dist').innerHTML = [5, 4, 3, 2, 1].map(sao => {
+      const p = Math.round((ct.phan_bo[sao] || 0) / ct.so_danh_gia * 100);
+      return `<div class="d-flex align-items-center gap-2 small-2 mb-1"><span style="width:34px">${sao} <i class="bi bi-star-fill text-warning"></i></span><div class="bar"><span style="width:${p}%"></span></div><span class="text-muted-2" style="width:34px">${p}%</span></div>`;
+    }).join('');
+  }
+  const mot = r => `
     <div class="review">
       <div class="d-flex gap-3">
-        <span class="cdd-avatar" style="background:#E0E7FF;color:var(--primary)">${r.initials}</span>
+        <span class="cdd-avatar" style="background:#E0E7FF;color:var(--primary)">${anToan((r.ten_hien_thi || 'C').charAt(0).toUpperCase())}</span>
         <div class="flex-fill">
-          <div class="d-flex justify-content-between"><b>${r.name}</b><span class="small-2 text-muted-2">${r.date}</span></div>
-          <div class="rating">${CDD.stars(r.stars)}</div>
-          <p class="mb-0 mt-1">${r.text}</p>
-          ${r.reply ? `<div class="reply"><b class="text-accent"><i class="bi bi-shop me-1"></i>Phản hồi từ cửa hàng</b><div class="mt-1">${r.reply}</div></div>` : ''}
+          <div class="d-flex justify-content-between"><b>${anToan(r.ten_hien_thi)}</b><span class="small-2 text-muted-2">${anToan(new Date(r.ngay_danh_gia).toLocaleDateString('vi-VN'))}</span></div>
+          <div class="rating">${CDD.stars(r.so_sao)}</div>
+          ${r.noi_dung ? `<p class="mb-0 mt-1">${anToan(r.noi_dung)}</p>` : ''}
+          ${r.phan_hoi ? `<div class="reply"><b class="text-accent"><i class="bi bi-shop me-1"></i>Phản hồi từ cửa hàng</b><div class="mt-1">${anToan(r.phan_hoi)}</div></div>` : ''}
         </div>
       </div>
-    </div>`).join('') || '<p class="text-muted-2">Chưa có đánh giá.</p>';
+    </div>`;
+  $('reviewList').innerHTML = !ct ? '<p class="text-muted-2">Không tải được đánh giá. Vui lòng tải lại trang.</p>'
+    : !ct.danh_sach.length ? '<p class="text-muted-2">Chưa có đánh giá.</p>'
+    : ct.danh_sach.map(mot).join('') + (ct.so_danh_gia > ct.danh_sach.length ? `<p class="small-2 text-muted-2 mt-3 mb-0">Hiển thị ${ct.danh_sach.length} đánh giá mới nhất.</p>` : '');
 
   $('aShop').textContent = v.shop; $('aTitle').textContent = v.title;
   $('aEnd').textContent = v.end; $('aScope').innerHTML = CDD.scopeTag(v);
@@ -340,7 +355,7 @@
 
   // ---- Ưu đãi khác (băng chuyền ngang) ----
   const related = (D.vouchers || []).filter(o => o.id !== v.id && !CDD.isOut(o))   // không gợi ý voucher đã hết mã
-   .sort((a, b) => (b.cat === v.cat) - (a.cat === v.cat) || b.rating - a.rating).slice(0, 8);
+   .sort((a, b) => (b.cat === v.cat) - (a.cat === v.cat) || (b.reviews > 0 ? b.rating : 0) - (a.reviews > 0 ? a.rating : 0)).slice(0, 8);
   const track = $('related');
   track.innerHTML = related.map(o => `<div class="car-item">${CDD.voucherCard(o)}</div>`).join('');
   const step = () => (track.querySelector('.car-item')?.offsetWidth || 0) + 24;
