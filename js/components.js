@@ -10,6 +10,7 @@ window.CDD = (function () {
     saved.clear();
     ids.forEach((id) => saved.add(id));
   }
+  const isSaved = (id) => saved.has(id);
   const stars = (n) => Array.from({ length: 5 }, (_, i) =>
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
@@ -181,8 +182,7 @@ window.CDD = (function () {
       }), still() ? 0 : 450);
     } else { slot.innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); drawQr(); }
     ov.querySelector('.claim-close').focus();
-    ov.querySelector('.claim-close').focus();
-    // XÓA dòng saved.add(id); ở đây để "Nhận mã" không bị nhầm thành "Đã lưu"
+    // Nhận mã không tự đánh dấu "Đã lưu": voucher chỉ vào danh sách đã lưu khi cư dân bấm Lưu
   }
 
   /* ---------- Khung chờ tải (skeleton) – Phase 3: hiện trong lúc đọc Firestore ---------- */
