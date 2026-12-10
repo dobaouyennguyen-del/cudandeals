@@ -5,8 +5,11 @@
 window.CDD = (function () {
   const ROOT = window.CDD_ROOT || '';
   const IMG = ROOT + 'assets/img/';
-  const saved = new Set(['v1', 'v4']);         // demo: voucher đã lưu (FR-3.3)
-
+  const saved = new Set();                     // danh sách voucher_id đã lưu từ Supabase (FR-3.3)
+  function syncSaved(ids = []) {
+    saved.clear();
+    ids.forEach((id) => saved.add(id));
+  }
   const stars = (n) => Array.from({ length: 5 }, (_, i) =>
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
@@ -178,7 +181,8 @@ window.CDD = (function () {
       }), still() ? 0 : 450);
     } else { slot.innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); drawQr(); }
     ov.querySelector('.claim-close').focus();
-    saved.add(id);
+    ov.querySelector('.claim-close').focus();
+    // XÓA dòng saved.add(id); ở đây để "Nhận mã" không bị nhầm thành "Đã lưu"
   }
 
   /* ---------- Khung chờ tải (skeleton) – Phase 3: hiện trong lúc đọc Firestore ---------- */
@@ -263,25 +267,52 @@ window.CDD = (function () {
   }
 
   /* ---------- Xử lý nút Lưu / Nhận mã (dùng chung) ---------- */
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     if (document.body.dataset.role === 'public' && e.target.closest('[data-save],[data-code]')) {
       location.href = ROOT + 'login.html?next=deal'; return;             // phải đăng nhập mới lưu / nhận mã
     }
     const s = e.target.closest('[data-save]');
     if (s) {
+      if (s.disabled) return;
       const id = s.dataset.save, on = !saved.has(id);
+      if (window.CDDApi) {
+        s.disabled = true;
+        try {
+          if (on) await window.CDDApi.luuVoucher(id);
+          else await window.CDDApi.boLuuVoucher(id);
+        } catch (err) {
+          const msg = window.CDDApi.dichLoi(err);
+          toast(msg);
+          // Nếu DB báo đã lưu rồi (23505) thì đồng bộ lại nút về trạng thái Đã lưu
+          if (String((err && err.code) || (err && err.message) || '').includes('23505')) {
+            saved.add(id);
+            document.querySelectorAll(`[data-save="${id}"]`).forEach((btn) => {
+              btn.classList.add('saved');
+              const ic = btn.querySelector('i'), sp = btn.querySelector('span');
+              if (ic) ic.className = 'bi bi-bookmark-fill';
+              if (sp) sp.textContent = 'Đã lưu';
+            });
+          }
+          return;
+        } finally {
+          s.disabled = false;
+        }
+      }
+
       on ? saved.add(id) : saved.delete(id);
-      s.classList.toggle('saved', on);
-      s.classList.remove('pop'); void s.offsetWidth; if (on) s.classList.add('pop');   // icon nảy khi lưu
-      s.querySelector('i').className = 'bi ' + (on ? 'bi-bookmark-fill' : 'bi-bookmark');
-      s.querySelector('span').textContent = on ? 'Đã lưu' : 'Lưu';
+      document.querySelectorAll(`[data-save="${id}"]`).forEach((btn) => {
+        btn.classList.toggle('saved', on);
+        btn.classList.remove('pop'); void btn.offsetWidth; if (on) btn.classList.add('pop');
+        const ic = btn.querySelector('i'), sp = btn.querySelector('span');
+        if (ic) ic.className = 'bi ' + (on ? 'bi-bookmark-fill' : 'bi-bookmark');
+        if (sp) sp.textContent = on ? 'Đã lưu' : 'Lưu';
+      });
       toast(on ? 'Đã lưu voucher vào danh sách đã lưu' : 'Đã bỏ lưu voucher');
+      if (!on && typeof window.removeSaved === 'function') window.removeSaved(id);
     }
     const c = e.target.closest('[data-code]');
     if (c) nhanMaThat(c.dataset.code);
   });
-
-  const isSaved = (id) => saved.has(id);
 
   // ---- Kiểm tra mật khẩu (FR-1.1, FR-1.3): tối thiểu 8 ký tự, có chữ cái và chữ số ----
   // Không bắt buộc chữ hoa / ký tự đặc biệt (ưu tiên độ dài – theo khuyến nghị NIST SP 800-63B); có thì được tính "Mạnh"
@@ -317,5 +348,5 @@ window.CDD = (function () {
     input._pw = { warn() { box.classList.add('warn'); input.classList.add('is-invalid'); update(); } };
     return input._pw;
   }
-  return { stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
+  return { stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, syncSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
 })();
