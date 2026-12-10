@@ -156,7 +156,7 @@
       if (!r) return;
       const res = await CDD.confirm({
         title: `Khóa tài khoản ${r.name}?`,
-        message: 'Cư dân bị khóa sẽ không nhận được mã ưu đãi nữa cho đến khi được mở khóa.',
+        message: 'Cư dân bị khóa sẽ không đăng nhập và không nhận được mã ưu đãi cho đến khi được mở khóa.',
         okText: 'Khóa tài khoản', okClass: 'btn-danger', icon: 'bi-lock', tone: 'danger',
       });
       if (!res.ok) return;
@@ -173,7 +173,7 @@
       if (!r) return;
       const res = await CDD.confirm({
         title: `Mở khóa tài khoản ${r.name}?`,
-        message: 'Cư dân sẽ nhận và sử dụng mã ưu đãi lại được bình thường.',
+        message: 'Cư dân sẽ đăng nhập và nhận mã ưu đãi lại được bình thường.',
         okText: 'Mở khóa', okClass: 'btn-primary', icon: 'bi-unlock',
       });
       if (!res.ok) return;
