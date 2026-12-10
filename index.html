@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>P-01 Trang chủ – CuDanDeals.vn</title>
+  <title>Trang chủ – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -84,6 +84,7 @@
     .accordion-button { font-weight: 600; } .accordion-button:not(.collapsed) { background: var(--primary-soft); color: var(--primary); box-shadow: none; }
     @media (max-width: 767.98px) { .hero h1 { font-size: 32px; } .sec-head h2 { font-size: 24px; } }
   </style>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 </head>
 <body data-role="public" data-active="home">
 <div id="cdd-header"></div>
@@ -114,10 +115,6 @@
           <img src="assets/img/pho.jpg" alt="Món phở tại quán trong khu dân cư">
           <img src="assets/img/spa.jpg" alt="Phòng spa gần khu dân cư">
         </div>
-        <div class="float-chip chip-live" aria-live="polite">
-          <span class="live-dot"></span>
-          <div class="ticker"><div id="tick"><span class="text-muted-2">Vừa nhận mã</span><div class="fw-bold">Sunrise Coffee & Tea · Giảm 30%</div></div></div>
-        </div>
         <div class="float-badge"><i class="bi bi-lightning-charge-fill"></i><div><b>Giảm đến 50%</b><span>Ưu đãi riêng cư dân</span></div></div>
       </div>
     </div>
@@ -128,10 +125,10 @@
     <div class="col-6 col-md-3"><div class="n">45</div><div class="l">Cửa hàng đối tác</div></div>
     <div class="col-6 col-md-3"><div class="n">3</div><div class="l">Khu dân cư</div></div>
     <div class="col-6 col-md-3"><div class="n">890+</div><div class="l">Mã đã được dùng</div></div>
-  </div></section>
+  </div><p class="text-center text-muted-2 small-2 mt-3 mb-0">Số liệu minh họa của đồ án, chưa phải số liệu thực tế.</p></section>
 
   <section class="sec" id="uu-dai">
-    <div class="sec-head"><div class="eyebrow">Ưu đãi nổi bật</div><h2>Đang có gì quanh khu bạn?</h2><p class="text-muted-2">Một vài ưu đãi đang chạy tại Khu dân cư Sunrise.</p></div>
+    <div class="sec-head"><div class="eyebrow">Ưu đãi nổi bật</div><h2>Đang có gì quanh khu bạn?</h2><p class="text-muted-2">Ưu đãi minh họa để xem giao diện. Ưu đãi thật theo khu của bạn hiện ra sau khi đăng nhập.</p></div>
     <div class="d-flex flex-wrap justify-content-center gap-2 mb-4" id="cats"></div>
     <div class="car-wrap" id="carousel" aria-roledescription="carousel" aria-label="Ưu đãi nổi bật">
       <button class="car-btn prev" id="carPrev" aria-label="Ưu đãi trước"><i class="bi bi-chevron-left"></i></button>
@@ -153,7 +150,7 @@
   </section>
 
   <section class="sec" id="danh-gia">
-    <div class="sec-head"><div class="eyebrow">Cư dân nói gì</div><h2>Hàng xóm của bạn đã dùng thử</h2><p class="text-muted-2">Đánh giá từ cư dân sau khi dùng voucher tại cửa hàng.</p></div>
+    <div class="sec-head"><div class="eyebrow">Cư dân nói gì (minh họa)</div><h2>Hàng xóm của bạn đã dùng thử</h2><p class="text-muted-2">Nhận xét minh họa để xem giao diện. Đánh giá thật của cư dân nằm ở trang chi tiết từng voucher.</p></div>
     <div class="row g-4" id="testimonials"></div>
   </section>
 
@@ -191,23 +188,12 @@
 <script src="js/components.js"></script>
 <script>
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  // ---- Hero: ảnh luân phiên & dòng "vừa nhận mã" (demo; Phase 3 lấy từ lượt nhận mã gần nhất) ----
+  // ---- Hero: ảnh luân phiên ----
   (function heroFx() {
     const off = document.documentElement.classList.contains('no-fx') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (off) return;
     const imgs = [...document.querySelectorAll('#heroSlides img')]; let k = 0;
     setInterval(() => { if (document.hidden) return; imgs[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); }, 6000);
-    const NAMES = ['Hoàng G.', 'Minh T.', 'Thanh H.', 'Văn N.', 'Lan N.'];
-    const tick = $('tick'); let n = 0;
-    setInterval(() => {
-      if (document.hidden) return;
-      const v = D.vouchers[++n % D.vouchers.length];
-      tick.classList.add('out');
-      setTimeout(() => {
-        tick.innerHTML = `<span class="text-muted-2">${NAMES[n % NAMES.length]} vừa nhận mã</span><div class="fw-bold">${v.shop} · ${v.badge.charAt(0) + v.badge.slice(1).toLowerCase()}</div>`;
-        tick.classList.remove('out'); tick.classList.add('pre'); void tick.offsetWidth; tick.classList.remove('pre');
-      }, 450);
-    }, 3200);
   })();
 
   // ---- Ưu đãi nổi bật: băng chuyền trượt ngang, tự chạy, lọc theo ngành hàng ----
@@ -271,7 +257,7 @@
     { name: 'Lê Hoàng Nam', initials: 'HN', area: 'Khu dân cư Sunrise', shop: 'An Nhiên Spa', stars: 4, text: 'Thích nhất là ưu đãi đều được Ban quản lý duyệt nên yên tâm, cửa hàng áp dụng đúng như mô tả.' },
   ];
   $('testimonials').innerHTML = TESTI.map(t => `<div class="col-md-4"><div class="cdd-card testi">
-    <div class="d-flex justify-content-between align-items-center mb-2"><span class="rating fs-6">${CDD.stars(t.stars)}</span><span class="small-2 text-success fw-semibold"><i class="bi bi-check2-circle me-1"></i>Đã dùng voucher</span></div>
+    <div class="d-flex justify-content-between align-items-center mb-2"><span class="rating fs-6">${CDD.stars(t.stars)}</span><span class="small-2 text-muted-2 fw-semibold"><i class="bi bi-info-circle me-1"></i>Minh họa</span></div>
     <q>${t.text}</q>
     <div class="who"><span class="cdd-avatar" style="background:#E0E7FF;color:var(--primary)">${t.initials}</span>
       <div class="flex-fill"><b>${t.name}</b><div class="small-2 text-muted-2">${t.area} · tại ${t.shop}</div></div></div>

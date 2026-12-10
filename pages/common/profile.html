@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>C-01 Tài khoản – CuDanDeals.vn</title>
+  <title>Tài khoản – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -15,6 +15,7 @@
     .set-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; }
     .set-row + .set-row { border-top: 1px solid var(--border); }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="resident" data-active="">
 <div id="cdd-header"></div>
@@ -51,10 +52,6 @@
       <button class="btn btn-outline-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#pwModal"><i class="bi bi-key"></i>Đổi mật khẩu</button></div>
   </section>
 
-  <section class="cdd-card">
-    <div class="section-title">Thông báo trong ứng dụng</div>
-    <div id="notiSettings"></div>
-  </section>
 </main>
 
 <div class="modal fade" id="pwModal" tabindex="-1" aria-labelledby="pwTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered">
@@ -71,12 +68,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
 <script src="../../js/components.js"></script>
 <script type="module">
   import { supabase } from "../../js/supabase-config.js";
   import { taiAnhLen, xoaAnh, laDuongDanAnh } from "../../js/anh.js";
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
   const { data: { user } } = await supabase.auth.getUser();
   const { data: hs } = await supabase.from('nguoi_dung')
     .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id, anh_dai_dien').eq('user_id', user.id).single();
@@ -141,8 +137,6 @@
     const tenKhu = $('fArea').selectedOptions[0]?.text;
     if (tenKhu) $('pRole').lastChild.textContent = 'Cư dân · ' + tenKhu;
   } else $('areaWrap').remove();
-  $('notiSettings').innerHTML = ACC.noti.map(([t, on], i) => `<div class="set-row ${i ? '' : 'pt-0'}"><label for="n${i}" class="mb-0">${t}</label>
-    <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="n${i}" ${on ? 'checked' : ''}></div></div>`).join('');
   $('cancelBtn').onclick = () => { $('fName').value = ACC.name; $('fPhone').value = ACC.phone; if (role === 'resident') $('fArea').value = ACC.khu; document.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid')); };
   $('infoForm').addEventListener('submit', async (e) => {
     e.preventDefault(); let ok = true;
