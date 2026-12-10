@@ -70,7 +70,7 @@ export async function layDuLieuHeThong(soNgay = 90) {
   const [nguoiDung, cuaHang, voucher, ma, khu, nganh, danhGia] = await Promise.all([
     doc(supabase.from('nguoi_dung').select('user_id, ho_ten, email, vai_tro, trang_thai, khu_dan_cu_id, ngay_tao')),
     doc(supabase.from('cua_hang').select('cua_hang_id, chu_so_huu_id, ten_cua_hang, dia_chi, hotline, ten_nguoi_dai_dien, sdt_nguoi_dai_dien, mo_ta, anh, trang_thai_duyet, ly_do_tu_choi, ngay_dang_ky, nganh_hang(ten_nganh)')),
-    doc(supabase.from('voucher').select('voucher_id, cua_hang_id, tieu_de, trang_thai, ngay_tao, nganh_hang(ten_nganh)')),
+    doc(supabase.from('voucher').select('voucher_id, cua_hang_id, tieu_de, trang_thai, ngay_tao, ngay_ket_thuc, nganh_hang(ten_nganh)')),
     doc(supabase.from('ma_uu_dai').select('voucher_id, ngay_nhan, trang_thai, thoi_diem_dung').gte('ngay_nhan', dauNgayCuaKy(soNgay).toISOString())),
     doc(supabase.from('khu_dan_cu').select('khu_dan_cu_id, ten_khu')),
     doc(supabase.from('nganh_hang').select('nganh_hang_id')),
@@ -135,11 +135,12 @@ export function tongHopHeThong(dl, soNgay = 30) {
   const cuDanTheoKhu = dl.khu.map(k => [k.ten_khu, cuDan.filter(u => u.khu_dan_cu_id === k.khu_dan_cu_id).length]);
   const tatCaSao = dl.danhGia.map(d => d.so_sao);
   const ngayDangKyMoi = (iso) => new Date(iso) >= dau;
+  const homNayVN = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });   // yyyy-mm-dd, giờ Việt Nam
   return {
     cuDan: cuDan.length, cuDanMoi: cuDan.filter(u => ngayDangKyMoi(u.ngay_tao)).length, cuDanTheoKhu,
     doiTacHoatDong: dl.cuaHang.filter(c => trangThaiDoiTac(c, dl.nguoiDung.find(u => u.user_id === c.chu_so_huu_id)) === 'approved').length,
     hoSoChoDuyet: dl.cuaHang.filter(c => c.trang_thai_duyet === 'cho_duyet').length,
-    voucherChay: dl.voucher.filter(v => v.trang_thai === 'dang_chay').length,
+    voucherChay: dl.voucher.filter(v => v.trang_thai === 'dang_chay' && (!v.ngay_ket_thuc || v.ngay_ket_thuc >= homNayVN)).length,   // database không tự đổi dang_chay khi hết hạn
     voucherCho: dl.voucher.filter(v => v.trang_thai === 'cho_duyet').length,
     nhan, dung, tiLe: nhan ? Math.round(dung / nhan * 100) : 0,
     tuan, tuanNhan, tuanDung,

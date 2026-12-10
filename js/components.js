@@ -11,11 +11,14 @@ window.CDD = (function () {
     ids.forEach((id) => saved.add(id));
   }
   const isSaved = (id) => saved.has(id);
+  // Chuỗi do người dùng nhập (tên voucher, tên quán, địa chỉ, điều kiện) phải qua esc() trước khi đưa vào innerHTML
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const imgSrc = (f) => IMG + (f || 'placeholder.svg');   // voucher chưa có ảnh thì dùng ảnh thay thế
   const stars = (n) => Array.from({ length: 5 }, (_, i) =>
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
   const scopeTag = (v) => v.scope === 'area'
-    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu Sunrise</span>`
+    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu ${v.khuTen ? esc(v.khuTen.replace(/^Khu dân cư\s+/i, '')) : 'của bạn'}</span>`
     : `<span class="tag tag-muted"><i class="bi bi-globe2"></i>Công khai</span>`;
 
   const findVoucher = (id) => { const D = window.CDD_DATA || {}; return (D.vouchers || []).find(v => v.id === id) || (D.offVouchers || []).find(v => v.id === id); };
@@ -35,8 +38,8 @@ window.CDD = (function () {
     // Ngăn kéo tóm tắt: trượt ra dưới thẻ khi rê chuột (không che ảnh)
     const more = v.cond ? `
       <div class="vcard-more" aria-hidden="true">
-        <div><i class="bi bi-receipt"></i><span>${v.cond}</span></div>
-        <div><i class="bi bi-clock-history"></i><span>${v.time}</span></div>
+        <div><i class="bi bi-receipt"></i><span>${esc(v.cond)}</span></div>
+        <div><i class="bi bi-clock-history"></i><span>${esc(v.time)}</span></div>
         <div><i class="bi bi-calendar-event"></i><span>Đến ${v.end}</span></div>
         ${v.total ? `<div><i class="bi bi-people"></i><span>${v.total - v.left} người đã nhận</span></div>` : ''}
       </div>` : '';
@@ -44,18 +47,18 @@ window.CDD = (function () {
     return `
     <article class="vcard${v.hot && !out ? ' hot' : ''}${out ? ' soldout' : ''}">
       <a href="${link}" class="vcard-img">
-        <img src="${IMG}${v.img}" alt="${v.shop}" loading="lazy">
+        <img src="${esc(imgSrc(v.img))}" alt="${esc(v.shop)}" loading="lazy">
         <span class="vcard-disc" style="--d:${delay}s">${v.badge}</span>
         ${v.hot ? '<span class="vcard-hot">Nổi bật</span>' : ''}
         <span class="vcard-scope">${scopeTag(v)}</span>
         ${out ? '<span class="vcard-out"><i class="bi bi-slash-circle"></i>Đã hết mã</span>' : ''}
       </a>
       <div class="vcard-body">
-        <div class="vcard-shop text-truncate mb-1">${v.shop}</div>
-        <a href="${link}" class="vcard-title">${v.title}</a>
+        <div class="vcard-shop text-truncate mb-1">${esc(v.shop)}</div>
+        <a href="${link}" class="vcard-title">${esc(v.title)}</a>
         <div class="vcard-meta">${v.reviews > 0 ? `<span class="rating">${stars(v.rating)}</span> ${v.rating.toFixed(1)} <span class="text-muted-2">(${v.reviews})</span>` : '<span class="text-muted-2">Chưa có đánh giá</span>'}</div>
-        <div class="vcard-meta text-muted-2"><i class="bi bi-geo-alt"></i>${v.address}</div>
-        ${v.cond ? `<div class="vcard-meta vcard-cond text-muted-2"><i class="bi bi-receipt"></i>${v.cond} · ${v.time}</div>` : ''}
+        <div class="vcard-meta text-muted-2"><i class="bi bi-geo-alt"></i>${esc(v.address)}</div>
+        ${v.cond ? `<div class="vcard-meta vcard-cond text-muted-2"><i class="bi bi-receipt"></i>${esc(v.cond)} · ${esc(v.time)}</div>` : ''}
         <div class="vcard-meta vcard-due">${out ? `<span class="text-muted-2 fw-semibold"><i class="bi bi-slash-circle"></i>Đã phát hết ${v.total} mã</span>` : urgent
           ? `<span class="text-accent fw-semibold d-inline-flex align-items-center"><span class="pulse-dot"></span>Còn ${v.daysLeft} ngày</span>`
           : `<span class="text-muted-2"><i class="bi bi-clock"></i>Còn ${v.daysLeft} ngày</span>`}
@@ -130,7 +133,7 @@ window.CDD = (function () {
           <span class="stamp${fresh ? '' : ' on'}">ĐÃ NHẬN</span>
         </div>
         <div class="claim-body">
-          <div><div class="vcard-shop">${v.shop || ''}</div><div class="fw-bold">${v.title || ''}</div></div>
+          <div><div class="vcard-shop">${esc(v.shop)}</div><div class="fw-bold">${esc(v.title)}</div></div>
           <div class="small-2 text-muted-2">Mã ưu đãi của bạn</div>
           <div class="slot-wrap"><div class="slot" aria-live="polite"></div>
             <button type="button" class="slot-copy" title="Sao chép mã" aria-label="Sao chép mã"><i class="bi bi-copy"></i></button></div>
@@ -348,5 +351,5 @@ window.CDD = (function () {
     input._pw = { warn() { box.classList.add('warn'); input.classList.add('is-invalid'); update(); } };
     return input._pw;
   }
-  return { stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, syncSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
+  return { esc, imgSrc, stars, scopeTag, voucherCard, isOut, showCode, stubOf, estSave, toast, skeleton, skeletonRows, confirm: confirmBox, findVoucher, isSaved, syncSaved, pwOk, pwMeter, nhanMaThat, IMG, ROOT, get D() { return window.CDD_DATA || {}; } };
 })();

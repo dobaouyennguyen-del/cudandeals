@@ -70,11 +70,13 @@
     const shopOk = v.cua_hang?.trang_thai_duyet === 'da_duyet';
     // Database chỉ lưu tên file ảnh (vd coffee-service.jpg): ghép thư mục assets/img/; địa chỉ đầy đủ thì giữ nguyên
     const duongAnh = (a) => /^(https?:|data:|\/|\.\.?\/)/.test(a) ? a : (window.CDD_ROOT || '../../') + 'assets/img/' + a;
-    const hanOk = v.ngay_bat_dau && v.ngay_ket_thuc && v.ngay_ket_thuc >= v.ngay_bat_dau;
+    const homNay = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const hetHan = !!v.ngay_ket_thuc && v.ngay_ket_thuc < homNay;
+    const hanOk = v.ngay_bat_dau && v.ngay_ket_thuc && v.ngay_ket_thuc >= v.ngay_bat_dau && !hetHan;
     const check = (ok, text) => `<li><i class="bi ${ok ? 'bi-check-circle-fill text-success' : 'bi-exclamation-circle-fill text-danger'} me-1"></i>${text}</li>`;
     let actions = '';
     if (v.trang_thai === 'cho_duyet') actions = `<button class="btn btn-light text-danger px-3" data-act="reject" data-id="${v.voucher_id}"><i class="bi bi-x-lg"></i>Từ chối</button>
-      <button class="btn btn-success px-4" data-act="approve" data-id="${v.voucher_id}"><i class="bi bi-check-lg"></i>Duyệt & hiển thị</button>`;
+      <button class="btn btn-success px-4" data-act="approve" data-id="${v.voucher_id}" ${hetHan ? 'disabled title="Voucher đã quá hạn, không thể duyệt"' : ''}><i class="bi bi-check-lg"></i>Duyệt & hiển thị</button>`;
     if (v.trang_thai === 'dang_chay') actions = `<button class="btn btn-light text-danger px-3" data-act="remove" data-id="${v.voucher_id}"><i class="bi bi-slash-circle"></i>Gỡ voucher</button>`;
     const anh = v.anh ? `<img src="${anToan(duongAnh(v.anh))}" alt="">` : `<span class="d-grid rounded-3" style="width:64px;height:48px;place-items:center;background:var(--primary-soft);color:var(--primary)"><i class="bi bi-ticket-perforated"></i></span>`;
     return `<div class="rv ${LOP[v.trang_thai] || ''}">
@@ -97,7 +99,7 @@
             <div class="small-2 fw-bold text-muted-2 mb-1">ĐIỀU KIỆN</div><div>${anToan(v.dieu_kien || '—')}</div>
             ${v.tao_bang_ai ? '<div class="small-2 text-primary mt-2"><i class="bi bi-stars me-1"></i>Đối tác tạo với AI hỗ trợ và đã tự kiểm tra lại.</div>' : ''}</div>
           <div class="col-md-5"><div class="small-2 fw-bold text-muted-2 mb-1">CHECKLIST KIỂM DUYỆT</div>
-            <ul class="checklist">${check(shopOk, 'Đối tác đã được duyệt hồ sơ')}${check(hanOk, 'Thời gian & số lượt hợp lệ')}
+            <ul class="checklist">${check(shopOk, 'Đối tác đã được duyệt hồ sơ')}${check(hanOk, hetHan ? 'Voucher đã quá hạn, không thể duyệt' : 'Thời gian & số lượt hợp lệ')}
             <li><i class="bi bi-circle text-muted-2 me-1"></i>Mức ưu đãi đúng thực tế (tự kiểm tra)</li></ul></div>
         </div>
         <div class="d-flex flex-wrap justify-content-end gap-2">${actions}</div>

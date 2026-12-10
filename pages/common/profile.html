@@ -72,10 +72,19 @@
 <script type="module">
   import { supabase } from "../../js/supabase-config.js";
   import { taiAnhLen, xoaAnh, laDuongDanAnh } from "../../js/anh.js";
+  import { yeuCauDangNhap } from "../../js/phien.js";
   const $ = (id) => document.getElementById(id);
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: hs } = await supabase.from('nguoi_dung')
+  // Chưa đăng nhập (hoặc tài khoản bị khóa) thì chuyển về login.html, không để trang trống
+  const { session: { user } } = await yeuCauDangNhap();
+  const { data: hs, error: loiHoSo } = await supabase.from('nguoi_dung')
     .select('ho_ten, so_dien_thoai, vai_tro, khu_dan_cu_id, anh_dai_dien').eq('user_id', user.id).single();
+  if (loiHoSo || !hs) {   // lỗi mạng hoặc không đọc được hồ sơ: báo rõ thay vì để trang trống hoặc lỗi JavaScript
+    $('infoForm').innerHTML = '<div class="alert alert-warning mb-3" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>Không tải được thông tin tài khoản. Vui lòng thử lại.</div>'
+      + '<button type="button" class="btn btn-accent px-4" id="thuLai"><i class="bi bi-arrow-clockwise me-1"></i>Thử lại</button>';
+    $('thuLai').addEventListener('click', () => location.reload());
+    document.querySelector('main section.cdd-card')?.classList.add('d-none');   // ẩn khối đổi mật khẩu vì chưa có dữ liệu
+    await new Promise(() => {});   // dừng mã của trang, không chạy tiếp phần dùng hs
+  }
   const role = { cu_dan: 'resident', doi_tac: 'partner', ban_quan_ly: 'admin' }[hs.vai_tro];
   // Thanh trên cùng lấy vai trò từ ?role= trên đường dẫn. Nếu lệch vai trò thật của tài khoản thì chuyển lại cho khớp
   // (vd quản lý mở trang không có ?role= sẽ thấy giao diện cư dân)
