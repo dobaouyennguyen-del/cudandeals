@@ -161,7 +161,7 @@
         <div class="fw-semibold text-warning small-2 mt-1" id="starText"></div>
       </div>
       <label class="form-label" for="rvText">Nhận xét của bạn</label>
-      <textarea class="form-control mb-3" id="rvText" rows="3" placeholder="Đồ uống, dịch vụ, không gian... thế nào?">Cà phê ngon, nhân viên nhiệt tình. Không gian thoáng mát, rất hợp làm việc.</textarea>
+      <textarea class="form-control mb-3" id="rvText" rows="3" maxlength="500" placeholder="Đồ uống, dịch vụ, không gian... thế nào?"></textarea>
       <div class="d-flex justify-content-end gap-2">
         <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Hủy</button>
         <button type="submit" class="btn btn-accent px-4"><i class="bi bi-send"></i>Gửi đánh giá</button>
@@ -179,6 +179,7 @@
 <script src="../../js/components.js"></script>
 <script type="module">
   import { taiVi } from '../../js/api-cu-dan.js';
+  import { anToan } from '../../js/phien.js';
   // Mục 5.7: đọc ví thật (phải xong TRƯỚC khi vẽ). WALLET có dạng { saved, unused, used, expired }
   let WALLET;
   try { WALLET = await taiVi(); }
@@ -240,7 +241,7 @@
       info = `Mã: <span class="code-chip">${w.code}</span>${w.saved ? ` · <span class="saved-chip"><i class="bi bi-piggy-bank"></i>Tiết kiệm ${money(w.saved)}</span>` : ''}`;
       act = w.review
         ? `<span class="tag tag-success py-2 px-3"><i class="bi bi-patch-check"></i>Đã đánh giá</span>`
-        : `<button class="btn btn-sm btn-accent px-3" data-review="${v.id}"><i class="bi bi-pencil-square"></i>Viết đánh giá</button>`;
+        : `<button class="btn btn-sm btn-accent px-3" data-review="${w.maId}"><i class="bi bi-pencil-square"></i>Viết đánh giá</button>`;
     } else {
       tag = `<span class="tag tag-muted">Hết hạn ${w.expiredAt}</span>`;
       info = `Mã: <span class="code-chip">${w.code}</span>`;
@@ -256,7 +257,7 @@
           <div class="vcard-shop text-truncate">${v.shop}</div>
           <a class="ttl text-decoration-none text-reset" href="${href}">${v.title}</a>
           <div class="small-2 text-muted-2 mt-1">${info}</div>
-          ${w.review ? `<div class="my-review"><span class="rating">${CDD.stars(w.review.stars)}</span> “${w.review.text}” <a href="my-reviews.html" class="ms-1">Xem / Sửa</a></div>` : ''}
+          ${w.review ? `<div class="my-review"><span class="rating">${CDD.stars(w.review.stars)}</span>${w.review.text ? ` “${anToan(w.review.text)}”` : ''} <a href="my-reviews.html" class="ms-1">Xem / Sửa</a></div>` : ''}
         </div>
         <div class="act d-flex gap-2 flex-shrink-0 align-items-center">${act}<i class="bi bi-chevron-right go d-none d-sm-inline" aria-hidden="true"></i></div>
       </div>
@@ -344,18 +345,36 @@
     $('starText').textContent = `${rating}.0 · ${TXT[rating]}`;
   }
   $('starPick').addEventListener('click', (e) => { if (e.target.dataset.s) { rating = +e.target.dataset.s; drawStars(); } });
-  function openReview(id) {
-    const v = V(id); $('rvShop').textContent = v.shop; $('rvTitle').textContent = v.title; rating = 5; drawStars();
+  let dangDanhGia = null;   // mã đã dùng đang được đánh giá (phần tử của WALLET.used)
+  function openReview(maId) {
+    const w = WALLET.used.find((x) => x.maId === maId);
+    if (!w) return;
+    dangDanhGia = w;
+    const v = V(w.v); $('rvShop').textContent = v.shop; $('rvTitle').textContent = v.title; rating = 5; drawStars();
+    $('rvText').value = '';
     bootstrap.Modal.getOrCreateInstance($('reviewModal')).show();
   }
   document.addEventListener('click', (e) => { const r = e.target.closest('[data-review]'); if (r) openReview(r.dataset.review); });
-  $('reviewForm').addEventListener('submit', (e) => {
-    e.preventDefault(); bootstrap.Modal.getInstance($('reviewModal')).hide(); CDD.toast('Đã gửi đánh giá. Cảm ơn bạn!');
+  $('reviewForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!dangDanhGia) return;
+    const nut = e.submitter || $('reviewForm').querySelector('[type=submit]');
+    nut.disabled = true;
+    try {
+      dangDanhGia.review = await window.CDDApi.guiDanhGia(dangDanhGia.maId, rating, $('rvText').value);
+      bootstrap.Modal.getInstance($('reviewModal')).hide();
+      CDD.toast('Đã gửi đánh giá. Cảm ơn bạn!');
+      show('used');
+    } catch (err) {
+      CDD.toast(window.CDDApi.dichLoi(err));
+    } finally {
+      nut.disabled = false;
+    }
   });
 
   const q = new URLSearchParams(location.search);
   show(WALLET[q.get('tab')] ? q.get('tab') : 'unused');
-  if (q.get('review') === '1') openReview('v3');
+  if (q.get('review') === '1') { const chua = WALLET.used.find((x) => !x.review); if (chua) openReview(chua.maId); }
 </script>
 </body>
 </html>

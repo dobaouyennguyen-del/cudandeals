@@ -52,6 +52,10 @@ export async function traMa(maId) {
 }
 
 const LOI = [
+  ['DG_DA_CO', 'Bạn đã đánh giá mã này rồi. Hãy vào "Đánh giá của tôi" để sửa.'],
+  ['DG_CHUA_DUNG', 'Bạn chỉ đánh giá được voucher mình đã dùng.'],
+  ['DG_KHONG_THAY', 'Không tìm thấy đánh giá hoặc bạn không có quyền thay đổi.'],
+  ['DG_SAI_SAO', 'Vui lòng chọn số sao từ 1 đến 5.'],
   ['Ban da giu ma cua voucher nay', 'Bạn đã giữ mã của voucher này. Xem trong Ví voucher.'],
   ['Voucher da het luot', 'Voucher đã hết lượt nhận.'],
   ['Voucher hien khong nhan duoc', 'Voucher hiện không nhận được mã.'],
@@ -237,9 +241,96 @@ export async function boLuuVoucher(id) {
   if (error) throw error;
 }
 
+/* ================= ĐÁNH GIÁ CỦA CƯ DÂN (FR-7.1) =================
+   Bảng danh_gia: mỗi mã ưu đãi đã dùng được đánh giá 1 lần (ma_uu_dai_id duy nhất).
+   RLS cho phép cư dân thêm/sửa/xóa đánh giá của chính mình; trigger không cho cư dân sửa phản hồi của đối tác. */
+const COT_DANH_GIA = 'danh_gia_id, ma_uu_dai_id, so_sao, noi_dung, ngay_danh_gia, phan_hoi, ngay_phan_hoi';
+
+function ngayVN(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+function chuyenDanhGia(r) {
+  return {
+    id: r.danh_gia_id,
+    maId: r.ma_uu_dai_id,
+    stars: r.so_sao,
+    text: r.noi_dung || '',
+    date: ngayVN(r.ngay_danh_gia),
+    reply: r.phan_hoi || '',
+  };
+}
+
+function kiemTraSao(soSao) {
+  const n = Number(soSao);
+  if (!Number.isInteger(n) || n < 1 || n > 5) throw new Error('DG_SAI_SAO');
+  return n;
+}
+
+function loiDanhGia(err) {
+  const code = String((err && err.code) || '');
+  const msg = String((err && err.message) || '');
+  if (code === '23505') return new Error('DG_DA_CO');
+  if (code === '42501' || /row-level security/i.test(msg)) return new Error('DG_CHUA_DUNG');
+  return err;
+}
+
+// Các đánh giá của chính cư dân đang đăng nhập (RLS cho xem mọi đánh giá nên phải lọc theo chủ mã)
+export async function layDanhGiaCuaToi() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from('danh_gia')
+    .select(`${COT_DANH_GIA}, ma_uu_dai!inner(cu_dan_id, voucher_id)`)
+    .eq('ma_uu_dai.cu_dan_id', user.id)
+    .order('ngay_danh_gia', { ascending: false });
+  if (error) throw error;
+  return (data || []).map(chuyenDanhGia);
+}
+
+export async function guiDanhGia(maId, soSao, noiDung) {
+  const sao = kiemTraSao(soSao);
+  const { data, error } = await supabase
+    .from('danh_gia')
+    .insert({ ma_uu_dai_id: maId, so_sao: sao, noi_dung: String(noiDung || '').trim().slice(0, 500) || null })
+    .select(COT_DANH_GIA)
+    .single();
+  if (error) throw loiDanhGia(error);
+  return chuyenDanhGia(data);
+}
+
+export async function suaDanhGia(id, soSao, noiDung) {
+  const sao = kiemTraSao(soSao);
+  const { data, error } = await supabase
+    .from('danh_gia')
+    .update({ so_sao: sao, noi_dung: String(noiDung || '').trim().slice(0, 500) || null })
+    .eq('danh_gia_id', id)
+    .select(COT_DANH_GIA);
+  if (error) throw loiDanhGia(error);
+  if (!data || !data.length) throw new Error('DG_KHONG_THAY');
+  return chuyenDanhGia(data[0]);
+}
+
+export async function xoaDanhGia(id) {
+  const { data, error } = await supabase
+    .from('danh_gia')
+    .delete()
+    .eq('danh_gia_id', id)
+    .select('danh_gia_id');
+  if (error) throw loiDanhGia(error);
+  if (!data || !data.length) throw new Error('DG_KHONG_THAY');
+}
+
 // Trả về { saved, unused, used, expired } đúng dạng wallet.html đang dùng
 export async function taiVi() {
-  const [maRows, D, luu] = await Promise.all([layMaCuaToi(), taiDuLieuKhamPha(), layVoucherDaLuu()]);
+  const [maRows, D, luu, danhGia] = await Promise.all([
+    layMaCuaToi(),
+    taiDuLieuKhamPha(),
+    layVoucherDaLuu(),
+    layDanhGiaCuaToi().catch((e) => { console.warn('Không đọc được đánh giá', e); return []; }),   // lỗi thì Ví vẫn hiển thị
+  ]);
+  const dgTheoMa = new Map(danhGia.map((x) => [x.maId, x]));
   D.offVouchers = D.offVouchers || [];
   const tim = (id) => D.vouchers.find((x) => x.id === id) || D.offVouchers.find((x) => x.id === id);
   const wallet = { saved: [], unused: [], used: [], expired: [] };
@@ -262,6 +353,7 @@ export async function taiVi() {
         usedAt: ngayGio(m.thoi_diem_dung),
         usedAtIso: m.thoi_diem_dung || null,
         saved: Number(m.so_tien_tiet_kiem) || 0,
+        review: dgTheoMa.get(m.ma_uu_dai_id) || null,
       });
     } else {
       wallet.expired.push({ ...base, expiredAt: ddmmyyyy(m.han_giu_cho) });
@@ -272,4 +364,4 @@ export async function taiVi() {
 }
 
 // components.js và wallet.html gọi window.CDDApi
-window.CDDApi = { nhanMa, traMa, dichLoi, luuVoucher, boLuuVoucher, layVoucherDaLuu };
+window.CDDApi = { nhanMa, traMa, dichLoi, luuVoucher, boLuuVoucher, layVoucherDaLuu, layDanhGiaCuaToi, guiDanhGia, suaDanhGia, xoaDanhGia };
