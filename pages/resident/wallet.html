@@ -61,13 +61,6 @@
     .pillw { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,255,255,.16); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; margin: 6px 6px 0 0; }
     .ms-bar { height: 10px; border-radius: 10px; background: rgba(255,255,255,.22); overflow: hidden; }
     .ms-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #FDE68A, #FBBF24); transition: width 1.4s .3s cubic-bezier(.2,.7,.2,1); }
-    .months { display: flex; align-items: flex-end; gap: 10px; height: 140px; }
-    .months .m { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-    .months .b { width: 100%; max-width: 32px; border-radius: 8px 8px 4px 4px; background: rgba(255,255,255,.32); height: 0; transition: height 1s cubic-bezier(.2,.7,.2,1); }
-    .months .m.cur .b { background: #FDE68A; box-shadow: 0 0 18px rgba(253,230,138,.6); }
-    .months .v { font-size: 11px; font-weight: 700; opacity: 0; transition: opacity .4s 1s; }
-    .months .t { font-size: 12px; opacity: .85; }
-    .months.go .v { opacity: .95; }
     .btn-glass { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.35); }
     .btn-glass:hover { background: rgba(255,255,255,.28); color: #fff; }
     .btn-glass .bi-chevron-down { transition: transform .25s; } .btn-glass[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
@@ -100,22 +93,18 @@
     <p>Quản lý voucher đã lưu và mã ưu đãi đã nhận.</p>
   </div>
 
-  <!-- "Bạn đã tiết kiệm được" – FR-3.9 (tính từ số tiền tiết kiệm của các lần dùng mã) -->
+  <!-- "Bạn đã tiết kiệm được" – FR-3.9 (tính từ số tiền tiết kiệm của các lần dùng mã trong tháng) -->
   <section class="save-hero mb-4" id="saveHero">
     <div class="row g-4 align-items-center">
-      <div class="col-lg-7">
-        <div class="lbl">Tháng 10/2026 bạn đã tiết kiệm</div>
+      <div class="col-12">
+        <div class="lbl" id="saveMonthLbl">Tháng này bạn đã tiết kiệm</div>
         <div class="amt"><span class="coin" aria-hidden="true">đ</span><span id="saveAmt">0đ</span></div>
         <div id="savePills"></div>
-        <div class="mt-3">
+        <div class="mt-3 d-none" id="msWrap">
           <div class="d-flex justify-content-between small fw-semibold mb-1"><span><i class="bi bi-trophy me-1"></i>Mốc tiếp theo: <span id="msGoal"></span></span><span id="msLeft"></span></div>
           <div class="ms-bar"><span id="msBar"></span></div>
         </div>
-        <button class="btn btn-sm btn-glass mt-3 px-3" type="button" data-bs-toggle="collapse" data-bs-target="#saveDetail" aria-expanded="false" aria-controls="saveDetail"><i class="bi bi-bar-chart"></i>Xem chi tiết<i class="bi bi-chevron-down"></i></button>
-      </div>
-      <div class="col-lg-5">
-        <div class="small fw-semibold mb-2" style="opacity:.9">6 tháng gần đây</div>
-        <div class="months" id="months"></div>
+        <button class="btn btn-sm btn-glass mt-3 px-3 d-none" id="saveDetailBtn" type="button" data-bs-toggle="collapse" data-bs-target="#saveDetail" aria-expanded="false" aria-controls="saveDetail"><i class="bi bi-bar-chart"></i>Xem chi tiết<i class="bi bi-chevron-down"></i></button>
       </div>
     </div>
   </section>
@@ -124,7 +113,6 @@
       <div class="col-lg-5"><div class="cdd-card h-100 mb-0">
         <div class="section-title">Tiết kiệm theo ngành hàng</div>
         <div id="cats"></div>
-        <div class="small-2 text-muted-2 mt-3"><i class="bi bi-infinity me-1"></i>Tổng cộng 6 tháng: <b class="text-body" id="allTime"></b></div>
       </div></div>
       <div class="col-lg-7"><div class="cdd-card h-100 mb-0">
         <div class="section-title">Lần tiết kiệm trong tháng</div>
@@ -213,6 +201,8 @@
   const fmtT = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   function refreshCounts() { document.querySelectorAll('[data-count]').forEach(el => el.textContent = WALLET[el.dataset.count].length); }
   function removeUnused(code) { WALLET.unused = WALLET.unused.filter(x => x.code !== code); refreshCounts(); show('unused'); }
+  function removeSaved(id) { WALLET.saved = WALLET.saved.filter(x => x.v !== id); refreshCounts(); show('saved'); }
+  window.removeSaved = removeSaved;
   function openCode(id, code) {
     const w = WALLET.unused.find(x => x.code === code);
     CDD.showCode(id, code, { maId: w.maId, heldUntil: fmtT(new Date(Date.now() + w.holdLeft * 3600000)), onReturn: (_, c) => removeUnused(c) });
@@ -287,41 +277,64 @@
   // Số lượng ở thẻ thống kê & tab lấy từ dữ liệu ví
   refreshCounts();
 
-  // ---- FR-3.9 Bạn đã tiết kiệm được (tháng này = tổng "saved" của các lần dùng mã trong tháng) ----
-  const MONTHS = [['T5', 85000], ['T6', 120000], ['T7', 96000], ['T8', 150000], ['T9', 180000]];
-  const thisMonth = WALLET.used.reduce((s, w) => s + (w.saved || 0), 0);
-  MONTHS.push(['T10', thisMonth]);
-  const prev = MONTHS[MONTHS.length - 2][1], goal = Math.ceil((thisMonth + 1) / 100000) * 100000;
-  const growth = Math.round((thisMonth - prev) / prev * 100);
-  $('savePills').innerHTML = `<span class="pillw"><i class="bi bi-ticket-perforated"></i>${WALLET.used.length} lần dùng mã tại cửa hàng</span>
-    <span class="pillw"><i class="bi bi-cup-hot"></i>≈ ${Math.round(thisMonth / 30000)} ly cà phê sữa đá</span>
-    <span class="pillw"><i class="bi ${growth >= 0 ? 'bi-graph-up-arrow' : 'bi-graph-down-arrow'}"></i>${growth >= 0 ? '+' : ''}${growth}% so với tháng 9</span>`;
-  $('msGoal').textContent = money(goal); $('msLeft').textContent = 'Còn ' + money(goal - thisMonth);
-  const maxM = Math.max(...MONTHS.map(m => m[1]));
-  $('months').innerHTML = MONTHS.map(([t, a], i) => `<div class="m${i === MONTHS.length - 1 ? ' cur' : ''}"><span class="v">${Math.round(a / 1000)}K</span><span class="b" data-h="${a / maxM * 100}"></span><span class="t">${t}</span></div>`).join('');
-  $('allTime').textContent = money(MONTHS.reduce((s, m) => s + m[1], 0));
-  const CC = { coffee: '#B45309', food: '#EA580C', spa: '#DB2777', market: '#16A34A', gym: '#2563EB' }, byCat = {};
-  WALLET.used.forEach(w => { const c = V(w.v).cat; byCat[c] = (byCat[c] || 0) + w.saved; });
-  $('cats').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, a]) => { const cat = (D.categories || []).find(x => x.id === c) || { icon: 'bi-tag', name: c }; return `
-    <div class="catrow"><div class="d-flex justify-content-between small-2"><span><i class="bi ${cat.icon} me-1" style="color:${CC[c]}"></i><b class="text-body">${cat.name}</b></span><b class="text-body">${money(a)}</b></div>
-    <div class="catbar"><span data-w="${a / thisMonth * 100}" style="background:${CC[c]}"></span></div></div>`; }).join('');
-  $('recent').innerHTML = WALLET.used.map(w => { const v = V(w.v); return `
-    <div class="recent"><img src="${CDD.IMG}${v.img}" alt=""><div style="min-width:0"><div class="fw-bold small text-truncate">${v.title}</div><div class="small-2 text-muted-2">${v.shop} · ${w.usedAt.split('· ').pop()}</div></div><span class="amt">−${money(w.saved)}</span></div>`; }).join('');
+  // ---- FR-3.9 Bạn đã tiết kiệm được (cộng so_tien_tiet_kiem của các mã da_dung trong tháng hiện tại) ----
+  const now = new Date();
+  const curMonth = now.getMonth() + 1;
+  const curYear = now.getFullYear();
+  $('saveMonthLbl').textContent = `Tháng ${curMonth}/${curYear} bạn đã tiết kiệm`;
 
+  const usedThisMonth = WALLET.used.filter((w) => {
+    if (!w.usedAtIso) return false;
+    const d = new Date(w.usedAtIso);
+    return !isNaN(d) && (d.getMonth() + 1) === curMonth && d.getFullYear() === curYear;
+  });
+  const thisMonth = usedThisMonth.reduce((s, w) => s + (w.saved || 0), 0);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || q0.get('fx') === 'off';
-  function playSavings() {
-    const show = () => {
-      document.querySelectorAll('#months .b').forEach((b, i) => setTimeout(() => b.style.height = b.dataset.h + '%', still ? 0 : i * 90));
-      $('months').classList.add('go'); $('msBar').style.width = (thisMonth / goal * 100) + '%';
-    };
-    if (still) { $('saveAmt').textContent = money(thisMonth); return show(); }
-    requestAnimationFrame(() => requestAnimationFrame(show));
-    const t0 = performance.now(), dur = 1600;
-    (function tick(t) { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); $('saveAmt').textContent = money(thisMonth * e); if (k < 1) requestAnimationFrame(tick); })(t0);
+
+  if (thisMonth <= 0) {
+    $('saveAmt').textContent = '0đ';
+    $('savePills').innerHTML = `<div class="small mt-2" style="opacity:.92"><i class="bi bi-info-circle me-1"></i>Bạn chưa có giao dịch sử dụng voucher nào trong tháng ${curMonth}/${curYear}. Khi dùng mã tại cửa hàng, số tiền tiết kiệm sẽ tự động cộng vào đây.</div>`;
+  } else {
+    const goal = Math.ceil((thisMonth + 1) / 100000) * 100000;
+    $('savePills').innerHTML = `<span class="pillw"><i class="bi bi-ticket-perforated"></i>${usedThisMonth.length} lần dùng mã trong tháng</span>
+      <span class="pillw"><i class="bi bi-cup-hot"></i>≈ ${Math.max(1, Math.round(thisMonth / 30000))} ly cà phê sữa đá</span>`;
+    $('msGoal').textContent = money(goal);
+    $('msLeft').textContent = 'Còn ' + money(goal - thisMonth);
+    $('msWrap').classList.remove('d-none');
+    $('saveDetailBtn').classList.remove('d-none');
+
+    const CC = { coffee: '#B45309', food: '#EA580C', spa: '#DB2777', market: '#16A34A', gym: '#2563EB' }, byCat = {};
+    usedThisMonth.forEach((w) => { const c = V(w.v).cat; byCat[c] = (byCat[c] || 0) + w.saved; });
+    $('cats').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, a]) => {
+      const cat = (D.categories || []).find((x) => x.id === c) || { icon: 'bi-tag', name: c };
+      return `<div class="catrow"><div class="d-flex justify-content-between small-2"><span><i class="bi ${cat.icon} me-1" style="color:${CC[c] || '#2563EB'}"></i><b class="text-body">${cat.name}</b></span><b class="text-body">${money(a)}</b></div>
+      <div class="catbar"><span data-w="${a / thisMonth * 100}" style="background:${CC[c] || '#2563EB'}"></span></div></div>`;
+    }).join('');
+
+    $('recent').innerHTML = usedThisMonth.map((w) => {
+      const v = V(w.v);
+      return `<div class="recent"><img src="${CDD.IMG}${v.img}" alt=""><div style="min-width:0"><div class="fw-bold small text-truncate">${v.title}</div><div class="small-2 text-muted-2">${v.shop} · ${w.usedAt.split('· ').pop()}</div></div><span class="amt">−${money(w.saved)}</span></div>`;
+    }).join('');
+
+    function playSavings() {
+      const showBar = () => { $('msBar').style.width = (thisMonth / goal * 100) + '%'; };
+      if (still) { $('saveAmt').textContent = money(thisMonth); return showBar(); }
+      requestAnimationFrame(() => requestAnimationFrame(showBar));
+      const t0 = performance.now(), dur = 1600;
+      (function tick(t) {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+        $('saveAmt').textContent = money(thisMonth * e);
+        if (k < 1) requestAnimationFrame(tick);
+      })(t0);
+    }
+    playSavings();
+    $('saveDetail').addEventListener('shown.bs.collapse', () => document.querySelectorAll('#cats .catbar span').forEach((b) => b.style.width = b.dataset.w + '%'));
+    if (q0.get('savings') === 'open') {
+      $('saveDetail').classList.add('show');
+      $('saveDetailBtn').setAttribute('aria-expanded', 'true');
+      document.querySelectorAll('#cats .catbar span').forEach((b) => b.style.width = b.dataset.w + '%');
+    }
   }
-  playSavings();
-  $('saveDetail').addEventListener('shown.bs.collapse', () => document.querySelectorAll('#cats .catbar span').forEach(b => b.style.width = b.dataset.w + '%'));
-  if (q0.get('savings') === 'open') { $('saveDetail').classList.add('show'); document.querySelector('[data-bs-target="#saveDetail"]').setAttribute('aria-expanded', 'true'); document.querySelectorAll('#cats .catbar span').forEach(b => b.style.width = b.dataset.w + '%'); }
 
   // ---- Popup đánh giá ----
   const TXT = ['', 'Rất tệ', 'Chưa hài lòng', 'Bình thường', 'Hài lòng', 'Cực kỳ hài lòng'];

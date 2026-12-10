@@ -56,10 +56,13 @@ const LOI = [
   ['Voucher da het luot', 'Voucher đã hết lượt nhận.'],
   ['Voucher hien khong nhan duoc', 'Voucher hiện không nhận được mã.'],
   ['Ban dang giu toi da 10 ma chua dung', 'Bạn đang giữ tối đa 10 mã chưa dùng. Hãy dùng hoặc trả bớt mã.'],
+  ['23505', 'Bạn đã lưu voucher này.'],
+  ['duplicate key', 'Bạn đã lưu voucher này.'],
+  ['Chua dang nhap', 'Vui lòng đăng nhập để thực hiện thao tác này.'],
   // ... các lỗi còn lại của nhan_ma và tra_ma
 ];
 export function dichLoi(err) {
-  const msg = (err && err.message) || '';
+  const msg = `${(err && err.code) || ''} ${(err && err.message) || ''}`;
   const t = LOI.find(([khoa]) => msg.includes(khoa));
   return t ? t[1] : 'Có lỗi xảy ra. Vui lòng thử lại.';
 }
@@ -121,6 +124,7 @@ export function chuyenVoucher(r, luot, khu = {}) {
     reviews: Number(r.so_danh_gia) || 0,
     hot: false,
     status: conNgay < 0 ? 'expired' : 'active',
+    added: r.ngay_tao ? new Date(r.ngay_tao).getTime() : (r.created_at ? new Date(r.created_at).getTime() : 0),
   };
 }
 
@@ -163,11 +167,17 @@ async function layNganhHang() {
 export async function taiDuLieuKhamPha() {
   const rows = await layDanhSachVoucher();
   const ids = rows.map((r) => r.voucher_id);
-  const [luot, categories] = await Promise.all([ids.length ? layLuotConLai(ids) : [], layNganhHang()]);
+  const [luot, categories, luu] = await Promise.all([
+    ids.length ? layLuotConLai(ids) : [],
+    layNganhHang(),
+    layVoucherDaLuu(),
+  ]);
   const map = luotTheoId(ids, luot);
   const D = window.CDD_DATA || (window.CDD_DATA = {});   // ghi vào CHÍNH đối tượng này, không tạo đối tượng mới
   D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id]));
   D.categories = categories;
+  D.savedIds = luu.map((x) => x.voucher_id);
+  if (window.CDD && window.CDD.syncSaved) window.CDD.syncSaved(D.savedIds);
   return D;
 }
 
@@ -196,15 +206,35 @@ function ngayGio(iso) {            // '14:30 · 18/10/2026'
 }
 
 // voucher mà cư dân đã bấm Lưu (bảng voucher_da_luu, RLS chỉ trả của mình); lỗi thì bỏ qua, không làm hỏng cả trang Ví
-async function layVoucherDaLuu() {
+export async function layVoucherDaLuu() {
   try {
-    const { data, error } = await supabase.from('voucher_da_luu').select('voucher_id');
+    const { data, error } = await supabase.from('voucher_da_luu').select('voucher_id, ngay_luu');
     if (error) throw error;
     return data || [];
   } catch (e) {
     console.warn('Chưa đọc được voucher đã lưu:', e.message || e);
     return [];
   }
+}
+
+export async function luuVoucher(id) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Chua dang nhap');
+  const { error } = await supabase
+    .from('voucher_da_luu')
+    .insert({ cu_dan_id: user.id, voucher_id: id });
+  if (error) throw error;
+}
+
+export async function boLuuVoucher(id) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Chua dang nhap');
+  const { error } = await supabase
+    .from('voucher_da_luu')
+    .delete()
+    .eq('cu_dan_id', user.id)
+    .eq('voucher_id', id);
+  if (error) throw error;
 }
 
 // Trả về { saved, unused, used, expired } đúng dạng wallet.html đang dùng
@@ -227,7 +257,12 @@ export async function taiVi() {
       const gio = m.han_giu_cho ? Math.ceil((new Date(m.han_giu_cho) - Date.now()) / 3600000) : 0;
       wallet.unused.push({ ...base, holdLeft: Math.max(0, gio) });
     } else if (nhom === 'used') {
-      wallet.used.push({ ...base, usedAt: ngayGio(m.thoi_diem_dung), saved: Number(m.so_tien_tiet_kiem) || 0 });
+      wallet.used.push({
+        ...base,
+        usedAt: ngayGio(m.thoi_diem_dung),
+        usedAtIso: m.thoi_diem_dung || null,
+        saved: Number(m.so_tien_tiet_kiem) || 0,
+      });
     } else {
       wallet.expired.push({ ...base, expiredAt: ddmmyyyy(m.han_giu_cho) });
     }
@@ -236,5 +271,5 @@ export async function taiVi() {
   return wallet;
 }
 
-// components.js và wallet.html gọi window.CDDApi.nhanMa / traMa / dichLoi
-window.CDDApi = { nhanMa, traMa, dichLoi };
+// components.js và wallet.html gọi window.CDDApi
+window.CDDApi = { nhanMa, traMa, dichLoi, luuVoucher, boLuuVoucher, layVoucherDaLuu };

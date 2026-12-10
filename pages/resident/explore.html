@@ -131,6 +131,7 @@
             <option value="new">Mới nhất</option>
             <option value="discount">Giảm nhiều nhất</option>
             <option value="end">Sắp hết hạn</option>
+            <option value="left">Nhiều lượt còn lại</option>
             <option value="rating">Đánh giá cao</option>
             <option value="popular">Nhiều người nhận</option>
           </select>
@@ -152,7 +153,7 @@
       </div>
 
       <div class="row g-4" id="grid"></div>
-      <div class="empty d-none" id="empty"><i class="bi bi-search fs-1 d-block mb-2"></i>Không có ưu đãi khớp với bộ lọc.
+      <div class="empty d-none" id="empty"><i class="bi bi-search fs-1 d-block mb-2"></i>Không tìm thấy voucher phù hợp
         <div class="mt-3"><button class="btn btn-outline-primary px-4" id="emptyClear">Xóa bộ lọc</button></div></div>
       <!-- Xem thêm: mỗi lần 12 thẻ (Phase 3: Firestore limit(12) + startAfter(thẻ cuối)) -->
       <div class="text-center mt-5 d-none" id="moreBar">
@@ -200,11 +201,11 @@
   $('pctSeg').innerHTML = seg('pct', PCTS); $('expSeg').innerHTML = seg('exp', EXPS); $('rateSeg').innerHTML = seg('rate', RATES);
 
   // Bỏ dấu tiếng Việt để tìm kiếm dễ hơn (FR-3.5: so khớp chuỗi, không cần AI)
-  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const match = (v) =>
     (!state.cats.size || state.cats.has(v.cat)) && (!state.types.size || state.types.has(v.type)) &&
     v.pct >= state.pct && (state.exp === 'all' || v.daysLeft <= +state.exp) && v.rating >= state.rate &&
-    (!state.q || norm(v.title + ' ' + v.shop + ' ' + (v.cond || '')).includes(norm(state.q)));
+    (!state.q || norm(`${v.title} ${v.desc || ''} ${v.shop} ${v.cond || ''}`).includes(norm(state.q)));
 
   // ---- Lọc nhanh: mỗi chip là lối tắt của một ô trong bộ lọc chi tiết ----
   const QUICK = {
@@ -243,8 +244,14 @@
     ['all', 'area', 'public'].forEach(s => document.querySelector(`[data-n=${s}]`).textContent =
       s === 'all' ? list.length : list.filter(v => v.scope === s).length);
     if (state.scope !== 'all') list = list.filter(v => v.scope === state.scope);
-    const by = { new: (a, b) => a.added - b.added, discount: (a, b) => b.pct - a.pct, end: (a, b) => a.daysLeft - b.daysLeft,
-                 rating: (a, b) => b.rating - a.rating, popular: (a, b) => (b.total - b.left) - (a.total - a.left) }[state.sort];
+    const by = {
+      new: (a, b) => (b.added || 0) - (a.added || 0),
+      discount: (a, b) => b.pct - a.pct,
+      end: (a, b) => a.daysLeft - b.daysLeft,
+      left: (a, b) => b.left - a.left,
+      rating: (a, b) => b.rating - a.rating,
+      popular: (a, b) => (b.total - b.left) - (a.total - a.left),
+    }[state.sort];
     list.sort(by);
     list = [...list.filter(v => !CDD.isOut(v)), ...list.filter(CDD.isOut)];   // voucher đã hết mã luôn xếp cuối
 
@@ -320,7 +327,7 @@
   $('quick').addEventListener('click', (e) => { const b = e.target.closest('.qchip'); if (!b) return; const q = QUICK[b.dataset.q]; q.toggle(q.on()); render(); });
   $('activeChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; chips[+b.dataset.rm][1](); render(); });
   let typing = null;
-  $('search').addEventListener('input', (e) => { clearTimeout(typing); typing = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 250); });
+  $('search').addEventListener('input', (e) => { clearTimeout(typing); typing = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 200); });
   $('sort').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
   const clearAll = () => { state.cats.clear(); state.types.clear(); state.pct = 0; state.exp = 'all'; state.rate = 0; state.q = ''; $('search').value = ''; render(); };
   ['clearFilter', 'clearFilterM', 'clearAll', 'emptyClear'].forEach(id => $(id).addEventListener('click', clearAll));
