@@ -149,3 +149,51 @@ export async function layXacNhanGanDay(cuaHangId, soDong = 5) {
   if (ganDay.error) throw ganDay.error;
   return { danhSach: ganDay.data, homNay: trongNgay.count || 0 };
 }
+
+// ---------- B-06 và B-01: thống kê lượt nhận mã (FR-2.7) ----------
+/* Mã ưu đãi của các voucher thuộc cửa hàng mình, nhận trong `soNgay` ngày gần đây (tính cả hôm nay).
+   Quy tắc phân quyền cho phép đối tác đọc mã của voucher thuộc cửa hàng mình (04_rls.sql).
+   Mỗi dòng ma_uu_dai là một lượt nhận mã, kể cả mã đã trả hoặc hết hạn giữ chỗ. */
+export async function layMaDeThongKe(voucherIds, soNgay) {
+  if (!voucherIds.length) return [];
+  const { data, error } = await supabase.from('ma_uu_dai')
+    .select('voucher_id, ngay_nhan, trang_thai')
+    .in('voucher_id', voucherIds)
+    .gte('ngay_nhan', dauKyThongKe(soNgay).toISOString());
+  if (error) throw error;
+  return data;
+}
+
+// 0 giờ của ngày đầu kỳ, kỳ gồm n ngày và kết thúc ở hôm nay
+export function dauKyThongKe(n) {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (n - 1));
+  return d;
+}
+
+// Nhãn dd/mm cho từng ngày trong kỳ, cũ nhất trước
+export function nhanNgay(n) {
+  return Array.from({ length: n }, (_, i) => {
+    const d = dauKyThongKe(n); d.setDate(d.getDate() + i);
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  });
+}
+
+/* Tổng hợp theo ngày nhận mã. voucherId = 'all' để gộp mọi voucher.
+   nhan[i], dung[i]: số mã nhận trong ngày i và số mã trong đó đã được dùng.
+   dangGiu: mã còn ở trạng thái chua_dung. */
+export function tongHopMa(dsMa, n, voucherId = 'all') {
+  const nhan = new Array(n).fill(0), dung = new Array(n).fill(0), goc = dauKyThongKe(n);
+  let tongNhan = 0, tongDung = 0, dangGiu = 0;
+  for (const m of dsMa) {
+    if (voucherId !== 'all' && m.voucher_id !== voucherId) continue;
+    const ngay = new Date(m.ngay_nhan); ngay.setHours(0, 0, 0, 0);
+    const i = Math.round((ngay - goc) / 86400000);
+    if (i < 0 || i >= n) continue;
+    nhan[i]++; tongNhan++;
+    if (m.trang_thai === 'da_dung') { dung[i]++; tongDung++; }
+    if (m.trang_thai === 'chua_dung') dangGiu++;
+  }
+  return { nhan, dung, tongNhan, tongDung, dangGiu };
+}
+
+export const tyLeSuDung = (dung, nhan) => nhan ? Math.round(dung / nhan * 100) : 0;

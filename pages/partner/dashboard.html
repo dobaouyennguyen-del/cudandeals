@@ -21,14 +21,14 @@
 
 <!-- ============ B-01 · Tổng quan đối tác  /  B-00 · Đối tác chờ duyệt ============
   FR-4.1: đối tác chưa được duyệt KHÔNG thấy nút "Tạo voucher"
-  Xem trạng thái chờ duyệt: dashboard.html?pending=1
+  Khối nào hiện ra phụ thuộc vào cua_hang.trang_thai_duyet
 ================================================================================ -->
 <main class="container container-cdd">
 
   <!-- ===== B-00: Chờ duyệt ===== -->
   <div id="pendingView" class="d-none">
     <div class="page-head">
-      <h1>Chào mừng, Sunrise Coffee & Tea!</h1>
+      <h1 id="chaoCho">Chào mừng!</h1>
       <p>Hồ sơ cửa hàng của bạn đã được gửi tới Ban quản lý.</p>
     </div>
     <div class="note note-warning mb-4 p-3"><i class="bi bi-hourglass-split fs-5"></i>
@@ -38,7 +38,7 @@
         <div class="cdd-card h-100">
           <div class="section-title">Các bước bắt đầu</div>
           <ul class="steps">
-            <li><span class="dot ic-green"><i class="bi bi-check-lg"></i></span><div><b>Gửi hồ sơ đăng ký</b><div class="small-2 text-muted-2">Đã gửi lúc 09:15 · 20/10/2026</div></div></li>
+            <li><span class="dot ic-green"><i class="bi bi-check-lg"></i></span><div><b>Gửi hồ sơ đăng ký</b><div class="small-2 text-muted-2">Đã gửi hồ sơ tới Ban quản lý</div></div></li>
             <li><span class="dot ic-amber"><i class="bi bi-hourglass-split"></i></span><div><b>Ban quản lý duyệt hồ sơ</b><div class="small-2 text-muted-2">Đang chờ duyệt — thường trong 1–2 ngày làm việc</div></div></li>
             <li><span class="dot ic-gray">3</span><div><b class="text-muted-2">Tạo voucher đầu tiên</b><div class="small-2 text-muted-2">Mở khóa sau khi hồ sơ được duyệt</div></div></li>
           </ul>
@@ -58,20 +58,20 @@
   </div>
 
   <!-- ===== B-01: Đã duyệt ===== -->
-  <div id="activeView">
+  <div id="activeView" class="d-none">
     <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
       <div>
-        <h1>Chào buổi sáng, Sunrise Coffee & Tea!</h1>
-        <p>Hôm nay có <b>5 mã</b> được cư dân sử dụng tại cửa hàng.</p>
+        <h1 id="chao">Xin chào!</h1>
+        <p id="homNay">Đang tải dữ liệu…</p>
       </div>
-      <span class="tag tag-success py-2 px-3"><i class="bi bi-patch-check-fill"></i>Đối tác đã xác thực · Khu dân cư Sunrise</span>
+      <span class="tag tag-success py-2 px-3"><i class="bi bi-patch-check-fill"></i>Đối tác đã xác thực</span>
     </div>
 
     <div class="row g-3 mb-4">
-      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Voucher đang chạy<span class="ic ic-blue"><i class="bi bi-ticket-perforated"></i></span></div><div class="num">2</div><div class="sub">1 voucher chờ duyệt</div></div></div>
-      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt nhận mã<span class="ic ic-orange"><i class="bi bi-download"></i></span></div><div class="num">77</div><div class="sub">Tháng này</div></div></div>
-      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt đã dùng<span class="ic ic-green"><i class="bi bi-check2-circle"></i></span></div><div class="num">41</div><div class="sub">Đã xác nhận tại quầy</div></div></div>
-      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Đánh giá TB<span class="ic ic-amber"><i class="bi bi-star"></i></span></div><div class="num">4.8 <span class="rating fs-6"><i class="bi bi-star-fill"></i></span></div><div class="sub">Từ 42 đánh giá</div></div></div>
+      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Voucher đang chạy<span class="ic ic-blue"><i class="bi bi-ticket-perforated"></i></span></div><div class="num" id="kChay">–</div><div class="sub" id="kCho">0 voucher chờ duyệt</div></div></div>
+      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt nhận mã<span class="ic ic-orange"><i class="bi bi-download"></i></span></div><div class="num" id="kNhan">–</div><div class="sub">30 ngày gần đây</div></div></div>
+      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Lượt đã dùng<span class="ic ic-green"><i class="bi bi-check2-circle"></i></span></div><div class="num" id="kDung">–</div><div class="sub">Đã xác nhận tại quầy</div></div></div>
+      <div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">Mã đang được giữ<span class="ic ic-amber"><i class="bi bi-bookmark"></i></span></div><div class="num" id="kGiu">–</div><div class="sub">Đã nhận, chưa dùng</div></div></div>
     </div>
 
     <div class="cdd-card mb-4">
@@ -82,7 +82,7 @@
           <span class="qa-tag"><i class="bi bi-stars"></i>AI</span></a></div>
         <div class="col-md-4"><a href="confirm-redeem.html" class="qa2"><span class="qa-ic"><i class="bi bi-qr-code-scan"></i></span>
           <span class="qa-txt"><b>Xác nhận mã</b><small>Quét QR hoặc nhập mã tại quầy</small></span><i class="bi bi-arrow-right qa-go"></i>
-          <span class="qa-tag green">5 hôm nay</span></a></div>
+          <span class="qa-tag green" id="tagHomNay">– hôm nay</span></a></div>
         <div class="col-md-4"><a href="statistics.html" class="qa2"><span class="qa-ic"><i class="bi bi-bar-chart-line"></i></span>
           <span class="qa-txt"><b>Xem thống kê</b><small>Lượt nhận & lượt dùng mã</small></span><i class="bi bi-arrow-right qa-go"></i>
           <span class="qa-spark" aria-hidden="true"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:85%"></i><i style="--h:100%"></i></span></a></div>
@@ -92,16 +92,14 @@
     <div class="row g-4">
       <div class="col-lg-7">
         <div class="cdd-card h-100">
-          <div class="d-flex justify-content-between align-items-start"><div class="section-title">Hoạt động gần đây <span class="live"><span class="live-dot"></span>Trực tiếp</span></div><a href="confirm-redeem.html" class="small-2 fw-semibold">Xem tất cả <i class="bi bi-arrow-right"></i></a></div>
+          <div class="d-flex justify-content-between align-items-start"><div class="section-title">Hoạt động gần đây</div><a href="confirm-redeem.html" class="small-2 fw-semibold">Xem tất cả <i class="bi bi-arrow-right"></i></a></div>
           <div id="feed" aria-live="polite"></div>
         </div>
       </div>
       <div class="col-lg-5">
         <div class="cdd-card h-100">
-          <div class="section-title">Cần chú ý <span class="count-badge">3</span></div>
-          <div class="activity attn"><span class="ic ic-amber spin-slow"><i class="bi bi-hourglass-split"></i></span><div class="flex-fill"><b>1 voucher chờ duyệt</b><div class="small-2 text-muted-2">Combo bánh + cà phê chỉ 59K</div></div><a href="voucher-list.html?tab=pending" class="btn btn-sm btn-light attn-btn">Xem<i class="bi bi-chevron-right"></i></a></div>
-          <div class="activity attn"><span class="ic" style="background:var(--danger-soft);color:var(--danger)"><i class="bi bi-slash-circle"></i></span><div class="flex-fill"><b>1 voucher bị gỡ</b><div class="small-2 text-muted-2">Tặng topping khi mua 2 ly</div></div><a href="voucher-list.html?tab=removed" class="btn btn-sm btn-light attn-btn">Xem<i class="bi bi-chevron-right"></i></a></div>
-          <div class="activity attn"><span class="ic ic-blue"><i class="bi bi-chat-dots"></i></span><div class="flex-fill"><b>3 đánh giá chưa phản hồi</b><div class="small-2 text-muted-2">Phản hồi giúp tăng uy tín cửa hàng</div></div><a href="reviews.html" class="btn btn-sm btn-light attn-btn">Xem<i class="bi bi-chevron-right"></i></a></div>
+          <div class="section-title">Cần chú ý <span class="count-badge" id="chuYSo">0</span></div>
+          <div id="chuYList"></div>
         </div>
       </div>
     </div>
@@ -112,52 +110,69 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../js/layout.js"></script>
-<script>
-  // Phase 3: đọc partners/{uid}.status từ Firestore ("pending" | "approved")
-  if (new URLSearchParams(location.search).get('fx') === 'off') document.documentElement.classList.add('no-fx');
-  const pending = new URLSearchParams(location.search).get('pending') === '1';
+<script type="module">
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, anToan } from '../../js/phien.js';
+  import { layCuaHangCuaToi, layVoucherCuaToi, layMaDeThongKe, layXacNhanGanDay, tongHopMa } from '../../js/api-doi-tac.js';
 
-  // ---- Hoạt động gần đây (demo "trực tiếp"; Phase 3: lắng nghe Firestore bằng onSnapshot) ----
-  const TYPES = {
-    used:   ['ic-green', 'bi-check2', (a) => `<b>${a.name}</b> đã dùng mã <span class="text-primary">${a.v}</span>`],
-    saved:  ['ic-blue', 'bi-download', (a) => `<b>${a.name}</b> đã nhận mã <span class="text-primary">${a.v}</span>`],
-    review: ['ic-amber', 'bi-star', (a) => `<b>${a.name}</b> đánh giá ${a.stars} sao <span class="rating">${'<i class="bi bi-star-fill"></i>'.repeat(a.stars)}</span>`],
+  const $ = (id) => document.getElementById(id);
+  if (new URLSearchParams(location.search).get('fx') === 'off') document.documentElement.classList.add('no-fx');
+
+  const truoc = (iso) => {
+    const phut = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (phut < 1) return 'Vừa xong';
+    if (phut < 60) return phut + ' phút trước';
+    if (phut < 1440) return Math.floor(phut / 60) + ' giờ trước';
+    return new Date(iso).toLocaleDateString('vi-VN');
   };
-  const feed = [
-    { t: 'used', name: 'Hoàng Giang', v: 'Giảm 30% toàn menu', min: 5 },
-    { t: 'saved', name: 'Minh Tú', v: 'Mua 1 tặng 1 Latte', min: 15 },
-    { t: 'review', name: 'Thanh Hà', stars: 4, min: 60 },
-    { t: 'used', name: 'Văn Nam', v: 'Giảm 30% toàn menu', min: 120 },
-  ];
-  const ago = (m) => m < 1 ? 'Vừa xong' : m < 60 ? `${m} phút trước` : `${Math.floor(m / 60)} giờ trước`;
-  const row = (a, isNew) => { const [c, i, txt] = TYPES[a.t]; return `<div class="activity ${isNew ? 'new' : ''}"><span class="ic ${c}"><i class="bi ${i}"></i></span>
-    <div class="flex-fill">${txt(a)}${isNew ? '<span class="new-tag">MỚI</span>' : ''}</div><span class="small-2 text-muted-2 text-nowrap">${ago(a.min)}</span></div>`; };
-  const drawFeed = (newFirst) => { document.getElementById('feed').innerHTML = feed.map((a, k) => row(a, newFirst && k === 0)).join(''); };
-  drawFeed(false);
-  const INCOMING = [
-    { t: 'saved', name: 'Lan Ngọc', v: 'Giảm 30% toàn menu' }, { t: 'used', name: 'Minh Tú', v: 'Mua 1 tặng 1 Latte' },
-    { t: 'review', name: 'Hoàng Giang', stars: 5 }, { t: 'saved', name: 'Quang Dũng', v: 'Free size up buổi sáng' },
-  ];
-  const noMotion = document.documentElement.classList.contains('no-fx') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!pending && !noMotion) {
-    let k = 0;
-    setInterval(() => {
-      if (document.hidden) return;
-      const last = document.querySelector('#feed .activity:last-child'); if (last) last.classList.add('leaving');
-      setTimeout(() => {
-        feed.forEach(a => a.min += 1);
-        feed.unshift({ ...INCOMING[k++ % INCOMING.length], min: 0 }); feed.length = 4;
-        drawFeed(true);
-      }, 380);
-    }, 7000);
-  }
-  document.getElementById('pendingView').classList.toggle('d-none', !pending);
-  document.getElementById('activeView').classList.toggle('d-none', pending);
-  if (pending) {
-    document.title = 'B-00 Đối tác chờ duyệt – CuDanDeals.vn';
-    // Ẩn các mục chỉ dùng được khi đã duyệt
-    document.querySelectorAll('.cdd-nav a').forEach(a => { if (!/dashboard|store-profile/.test(a.href)) a.classList.add('d-none'); });
-  }
+  const chuY = (lop, kieu, icon, tieuDe, mota, href) =>
+    `<div class="activity attn"><span class="ic ${lop}" ${kieu}><i class="bi ${icon}"></i></span><div class="flex-fill"><b>${tieuDe}</b><div class="small-2 text-muted-2">${mota}</div></div><a href="${href}" class="btn btn-sm btn-light attn-btn">Xem<i class="bi bi-chevron-right"></i></a></div>`;
+
+  (async () => {
+    await yeuCauVaiTro('doi_tac');
+    try {
+      const ch = await layCuaHangCuaToi();
+      if (!ch) { $('activeView').classList.remove('d-none'); $('chao').textContent = 'Tài khoản chưa có hồ sơ cửa hàng.'; $('homNay').textContent = ''; return; }
+      hienNguoiDung(ch.ten_cua_hang, 'Đối tác');
+      const choDuyetHoSo = ch.trang_thai_duyet !== 'da_duyet';
+      $('pendingView').classList.toggle('d-none', !choDuyetHoSo);
+      $('activeView').classList.toggle('d-none', choDuyetHoSo);
+      $('chaoCho').textContent = 'Chào mừng, ' + ch.ten_cua_hang + '!';
+      if (choDuyetHoSo) {
+        document.title = 'B-00 Đối tác chờ duyệt – CuDanDeals.vn';
+        document.querySelectorAll('.cdd-nav a').forEach(a => { if (!/dashboard|store-profile/.test(a.href)) a.classList.add('d-none'); });
+        return;
+      }
+      const DS = await layVoucherCuaToi(ch.cua_hang_id);
+      const [MA, xn] = await Promise.all([layMaDeThongKe(DS.map(v => v.voucher_id), 30), layXacNhanGanDay(ch.cua_hang_id, 4)]);
+      const t = tongHopMa(MA, 30);
+      const loc = (tt) => DS.filter(v => v.hien_thi === tt);
+      const cho = loc('cho_duyet'), go = loc('bi_go'), tc = loc('tu_choi');
+
+      $('chao').textContent = 'Xin chào, ' + ch.ten_cua_hang + '!';
+      $('homNay').innerHTML = 'Hôm nay có <b>' + xn.homNay + ' mã</b> được cư dân sử dụng tại cửa hàng.';
+      $('tagHomNay').textContent = xn.homNay + ' hôm nay';
+      $('kChay').textContent = loc('dang_chay').length;
+      $('kCho').textContent = cho.length + ' voucher chờ duyệt';
+      $('kNhan').textContent = t.tongNhan;
+      $('kDung').textContent = t.tongDung;
+      $('kGiu').textContent = t.dangGiu;
+
+      $('feed').innerHTML = xn.danhSach.length ? xn.danhSach.map(m =>
+        `<div class="activity"><span class="ic ic-green"><i class="bi bi-check2"></i></span><div class="flex-fill">Mã <span class="text-primary">${anToan(m.ma_code)}</span> đã được dùng cho <b>${anToan(m.voucher?.tieu_de)}</b></div><span class="small-2 text-muted-2 text-nowrap">${truoc(m.thoi_diem_dung)}</span></div>`).join('')
+        : '<div class="text-muted-2 small-2 py-3">Chưa có mã nào được xác nhận.</div>';
+
+      const dauDanger = 'style="background:var(--danger-soft);color:var(--danger)"';
+      const muc = [];
+      if (cho.length) muc.push(chuY('ic-amber spin-slow', '', 'bi-hourglass-split', cho.length + ' voucher chờ duyệt', anToan(cho[0].tieu_de), 'voucher-list.html?tab=pending'));
+      if (go.length) muc.push(chuY('', dauDanger, 'bi-slash-circle', go.length + ' voucher bị gỡ', anToan(go[0].tieu_de), 'voucher-list.html?tab=removed'));
+      if (tc.length) muc.push(chuY('', dauDanger, 'bi-x-circle', tc.length + ' voucher bị từ chối', anToan(tc[0].tieu_de), 'voucher-list.html?tab=rejected'));
+      $('chuYList').innerHTML = muc.join('') || '<div class="text-muted-2 small-2 py-3">Không có việc cần chú ý.</div>';
+      $('chuYSo').textContent = muc.length;
+    } catch (e) {
+      $('activeView').classList.remove('d-none');
+      $('homNay').textContent = dichLoi(e);
+    }
+  })();
 </script>
 </body>
 </html>
