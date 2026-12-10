@@ -2,6 +2,8 @@
 
 Dựng lại CuDanDeals.vn từ đầu theo thứ tự: Supabase, cấu hình trang web, server AI trên Vercel, đưa giao diện lên Vercel.
 
+Đây là hướng dẫn dựng mới trên một dự án Supabase trống, áp dụng cho phiên bản v1.0.0. Không chạy lại các file SQL dưới đây trên dự án Supabase đang dùng cho bản chạy thật.
+
 ## Chuẩn bị
 
 - Tài khoản Supabase, Vercel và GitHub.
@@ -20,8 +22,15 @@ Dựng lại CuDanDeals.vn từ đầu theo thứ tự: Supabase, cấu hình tr
    | 4 | `04_rls.sql` | Quy tắc phân quyền (RLS) cho các bảng |
    | 5 | `06_rls_khu_nganh.sql` | Quyền thêm, sửa, xóa khu dân cư và ngành hàng của Ban quản lý |
    | 6 | `07_luot_goi_ai.sql` | Giới hạn 10 lượt gọi AI mỗi ngày cho mỗi người |
+   | 7 | `08_thong_bao.sql` | Thông báo trong ứng dụng (FR-6.1): trigger báo cư dân cùng khu khi voucher được duyệt, báo Ban quản lý khi có hồ sơ đối tác mới, báo chủ cửa hàng khi hồ sơ được duyệt hoặc từ chối; hàm `tao_thong_bao_sap_het_han` báo cư dân khi voucher đã lưu còn từ 3 ngày trở xuống |
+   | 8 | `09_sua_mui_gio_viet_nam.sql` | Kiểm tra ngày theo giờ Việt Nam (Asia/Ho_Chi_Minh) thay cho UTC trong hàm `nhan_ma` và chính sách cư dân xem voucher đang hiện. `02_ham_nhan_ma.sql` và `04_rls.sql` đã có sẵn bản sửa này; chạy lại file 09 không gây lỗi. |
+   | 9 | `10_kho_anh.sql` | Kho ảnh trên Supabase Storage: bucket `anh` công khai (tối đa 5 MB, nhận JPG, PNG, WebP), chính sách cho mỗi người chỉ tải lên và xóa trong thư mục mang mã tài khoản của mình, cột `anh_cua_hang` (tối đa 8 ảnh) cho bảng `cua_hang` |
+   | 10 | `11_quyen_doc_ma_ban_quan_ly.sql` | Chính sách cho Ban quản lý chỉ đọc bảng `ma_uu_dai`, dùng cho Tổng quan, Quản lý đối tác và Báo cáo |
+   | 11 | `12_diem_danh_gia.sql` | Điểm đánh giá voucher (FR-7.3): các hàm chỉ đọc `xem_duoc_voucher`, `diem_danh_gia_voucher`, `chi_tiet_danh_gia_voucher` |
 
    File `05_kiem_thu_rls.sql` là bộ kiểm thử cần 6 tài khoản mẫu có sẵn, không chạy khi dựng mới.
+
+   Sau khi chạy `10_kho_anh.sql`, vào **Storage** kiểm tra có bucket `anh` ở chế độ Public. File SQL đã tự tạo bucket và chính sách truy cập, không cần tạo bằng tay. Nếu thiếu bucket, chạy lại file này.
 3. Thêm dữ liệu ban đầu. Kho mã không có file dữ liệu mẫu, nên cần thêm khu dân cư và ngành hàng trước khi có người đăng ký. Trong SQL Editor, ví dụ:
 
    ```sql

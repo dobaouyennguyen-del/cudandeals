@@ -32,12 +32,12 @@
 <body>
 <main>
   <h1>Kiến trúc hệ thống và quy tắc điều hướng</h1>
-  <p class="lead">CuDanDeals.vn · Nhóm N13 · IE104 · Người thực hiện: Nguyễn Ngọc Tường Vi (24521988) · Milestone 2</p>
+  <p class="lead">CuDanDeals.vn · Nhóm N13 · IE104 · Người thực hiện: Nguyễn Ngọc Tường Vi (24521988) · Cập nhật theo phiên bản v1.0.0</p>
   <p class="lead">Dùng cho báo cáo: Hình và Bảng ở mục 1 thuộc chương công nghệ; mục 2 bổ sung cho Chương 3 (Sitemap). Chụp sơ đồ bằng công cụ chụp màn hình, hoặc bấm chuột phải vào sơ đồ để lưu; các bảng sao chép thẳng vào Word được.</p>
 
   <!-- ====================== 1. KIẾN TRÚC ====================== -->
   <h2>1. Kiến trúc hệ thống</h2>
-  <p>Hệ thống không có máy chủ ứng dụng riêng cho phần nghiệp vụ. Trình duyệt tải trang tĩnh từ GitHub Pages rồi gọi thẳng Supabase bằng thư viện supabase-js. Supabase Auth lo tài khoản, PostgreSQL lưu dữ liệu, và mọi quy tắc nhạy cảm (phân quyền, nhận mã, xác nhận mã) được kiểm tra trong cơ sở dữ liệu. Máy chủ Node.js trên Vercel chỉ làm một việc: giữ khóa API và gọi AI cho chức năng điền sẵn form voucher (FR-5.1).</p>
+  <p>Hệ thống không có máy chủ ứng dụng riêng cho phần nghiệp vụ. Trình duyệt tải trang tĩnh từ Vercel (địa chỉ chính, Production; GitHub Pages là bản dự phòng) rồi gọi thẳng Supabase bằng thư viện supabase-js. Supabase Auth lo tài khoản, PostgreSQL lưu dữ liệu, và mọi quy tắc nhạy cảm (phân quyền, nhận mã, xác nhận mã) được kiểm tra trong cơ sở dữ liệu. Máy chủ Node.js trên Vercel chỉ làm một việc: giữ khóa API và gọi AI cho chức năng điền sẵn form voucher (FR-5.1).</p>
 
   <div class="fig">
     <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ kiến trúc hệ thống CuDanDeals.vn">
@@ -71,12 +71,12 @@
       </g>
       <line x1="130" y1="174" x2="130" y2="218" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
 
-      <!-- GitHub Pages -->
+      <!-- Vercel: trang tĩnh (Production), GitHub Pages dự phòng -->
       <rect x="370" y="40" width="230" height="96" rx="12" fill="#F8FAFC" stroke="#334155" stroke-width="1.5"/>
-      <text x="485" y="66" text-anchor="middle" font-size="14" font-weight="700">GitHub Pages</text>
+      <text x="485" y="66" text-anchor="middle" font-size="14" font-weight="700">Vercel (Production)</text>
       <text x="485" y="88" text-anchor="middle" font-size="12.5">Lưu và phục vụ trang tĩnh</text>
-      <text x="485" y="108" text-anchor="middle" font-size="12.5" fill="#64748B">kho mã cudandeals trên GitHub</text>
-      <text x="485" y="126" text-anchor="middle" font-size="12.5" fill="#64748B">nhánh main</text>
+      <text x="485" y="108" text-anchor="middle" font-size="12.5" fill="#64748B">kho mã cudandeals, nhánh main</text>
+      <text x="485" y="126" text-anchor="middle" font-size="12.5" fill="#64748B">Dự phòng: GitHub Pages</text>
       <path d="M215 218 C 215 150, 290 92, 368 92" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
       <text x="300" y="150" font-size="12" font-weight="600">① Tải trang</text>
       <text x="300" y="166" font-size="12" fill="#64748B">HTTPS</text>
@@ -141,7 +141,7 @@
   <h3>Giải thích các luồng</h3>
   <div class="tbl"><table>
     <tr><th>Số</th><th>Luồng</th><th>Diễn giải</th></tr>
-    <tr><td>①</td><td>Tải trang</td><td>Trình duyệt tải HTML, CSS, JavaScript từ GitHub Pages qua HTTPS. Bootstrap, biểu tượng, phông chữ và supabase-js nạp từ CDN.</td></tr>
+    <tr><td>①</td><td>Tải trang</td><td>Trình duyệt tải HTML, CSS, JavaScript từ Vercel qua HTTPS (địa chỉ chính). Khi Vercel gặp sự cố, bản dự phòng trên GitHub Pages phục vụ cùng mã nguồn của nhánh <code>main</code>. Bootstrap, biểu tượng, phông chữ và supabase-js nạp từ CDN.</td></tr>
     <tr><td>②</td><td>Đăng ký, đăng nhập</td><td>Trang gọi Supabase Auth (<code>signUp</code>, <code>signInWithPassword</code>). Auth trả về token của phiên; trigger trong database tự tạo dòng hồ sơ ở bảng <code>nguoi_dung</code>.</td></tr>
     <tr><td>③</td><td>Đọc, ghi dữ liệu</td><td>Mọi lệnh <code>supabase.from(...)</code> và <code>supabase.rpc(...)</code> gửi kèm token. PostgreSQL áp quy tắc RLS theo vai trò của người gọi; thao tác nhạy cảm (nhận mã, trả mã, xác nhận mã, bật tắt voucher) chỉ đi qua hàm trong database.</td></tr>
     <tr><td>④</td><td>Yêu cầu AI</td><td>Ở trang B-04, đối tác dán mô tả ưu đãi. Trang gửi văn bản và token tới server Node.js trên Vercel; server trả về JSON để điền sẵn form.</td></tr>
@@ -153,7 +153,8 @@
   <div class="tbl"><table>
     <tr><th>Thành phần</th><th>Nơi chạy</th><th>Chịu trách nhiệm</th><th>Không làm</th><th>Khóa, bí mật nắm giữ</th><th>Yêu cầu</th></tr>
     <tr><td>Giao diện</td><td>Trình duyệt của người dùng</td><td>Hiển thị, kiểm tra dữ liệu nhập cơ bản, ẩn trang và nút theo vai trò, dịch lỗi sang tiếng Việt</td><td>Không quyết định quyền; không tự tính lượt; không giữ khóa bí mật</td><td>Khóa publishable của Supabase (công khai được), token phiên của người dùng</td><td>NFR-6, FR-1.1</td></tr>
-    <tr><td>GitHub Pages</td><td>GitHub</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ demo</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
+    <tr><td>Trang tĩnh trên Vercel</td><td>Vercel</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ chính (Production), tự triển khai lại khi nhánh <code>main</code> thay đổi</td><td>Không chạy mã nghiệp vụ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
+    <tr><td>GitHub Pages</td><td>GitHub</td><td>Bản dự phòng, phục vụ cùng mã nguồn nhánh <code>main</code> khi địa chỉ chính gặp sự cố</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
     <tr><td>Supabase Auth</td><td>Supabase</td><td>Tài khoản, mật khẩu đã băm, cấp và làm mới token, đặt lại mật khẩu</td><td>Không lưu thông tin nghiệp vụ (nằm ở bảng <code>nguoi_dung</code>)</td><td>Mật khẩu người dùng (đã băm)</td><td>FR-1.1, 1.2, 1.3</td></tr>
     <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng theo ERD và bảng luot_goi_ai (đếm lượt gọi AI); quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4, mục 9.1</td></tr>
     <tr><td>Hàm trong database</td><td>Supabase</td><td><code>nhan_ma</code>, <code>tra_ma</code> (BR-2 đến BR-10), <code>xac_nhan_ma</code> (BR-8), <code>luot_con_lai</code> (BR-5), <code>bat_tat_voucher</code> (FR-2.3), <code>khoa_tai_khoan</code> (FR-4.4), <code>ghi_luot_goi_ai</code> (giới hạn 10 lượt gọi AI mỗi ngày, FR-5.1): kiểm tra trọn vẹn rồi mới ghi, chống hai người thao tác cùng lúc</td><td>Không gọi dịch vụ bên ngoài</td><td>Chạy với quyền của chủ hàm (security definer)</td><td>FR-3.4, FR-2.5</td></tr>
@@ -217,15 +218,17 @@
     <tr><td>ĐH-25</td><td>Địa chỉ có tham số không hợp lệ (thiếu <code>id</code>, <code>id</code> không tồn tại, tab lạ).</td><td>Trang chi tiết đưa về trang danh sách của nó; trang danh sách mở tab mặc định. Không hiện trang trắng hay lỗi kỹ thuật.</td><td>NFR-6</td></tr>
   </table></div>
 
-  <h3>2.6. Tình trạng áp dụng trong mã nguồn (Milestone 2)</h3>
+  <h3>2.6. Tình trạng áp dụng trong mã nguồn (phiên bản v1.0.0)</h3>
   <div class="tbl"><table>
     <tr><th>Quy tắc</th><th>Tình trạng</th><th>Nơi thực hiện</th></tr>
-    <tr><td>ĐH-01, 02, 04, 05</td><td>Đã áp dụng cho B-03, B-04, B-05, A-04</td><td>Hàm <code>yeuCauVaiTro</code> trong <code>js/phien.js</code>; các trang còn lại gọi cùng hàm này khi được nối dữ liệu thật</td></tr>
+    <tr><td>ĐH-01, 02, 04, 05</td><td>Đã áp dụng cho các trang R, B, A, C. Trang cư dân R-01, R-01b, R-02, R-03, R-04 và C-01 chỉ yêu cầu đăng nhập hợp lệ, không giới hạn vai trò. A-06, A-07 khi sai vai trò chuyển về trang chủ P-01.</td><td>Hàm <code>yeuCauVaiTro</code> (trang B, A-01 đến A-05, C-02) và <code>yeuCauDangNhap</code> (trang R, C-01) trong <code>js/phien.js</code>; hàm <code>kiemTraQuyenAdmin</code> trong <code>js/api-quan-tri-danh-muc.js</code> (A-06, A-07)</td></tr>
     <tr><td>ĐH-03, 08</td><td>Đã áp dụng</td><td><code>login.html</code>, <code>register.html</code></td></tr>
-    <tr><td>ĐH-17 đến 20</td><td>Đã áp dụng (B-01 còn dùng dữ liệu mẫu)</td><td><code>pages/partner/</code>, <code>js/api-doi-tac.js</code></td></tr>
+    <tr><td>ĐH-17 đến 20</td><td>Đã áp dụng; B-01 đọc dữ liệu thật từ Supabase</td><td><code>pages/partner/</code>, <code>js/api-doi-tac.js</code></td></tr>
     <tr><td>ĐH-21, 23 (phần A-04)</td><td>Đã áp dụng</td><td><code>pages/admin/approve-vouchers.html</code>, <code>js/api-ban-quan-ly.js</code></td></tr>
-    <tr><td>ĐH-12 đến 16, 22</td><td>Theo tiến độ nối trang cư dân</td><td><code>pages/resident/</code></td></tr>
-    <tr><td>ĐH-10, 24, 25</td><td>Giao diện mẫu đã có, dữ liệu thật làm ở Milestone 3</td><td><code>login.html</code>, <code>pages/common/</code></td></tr>
+    <tr><td>ĐH-12 đến 16, 22</td><td>Các trang R-01, R-02, R-03, R-04 đọc dữ liệu thật từ Supabase. R-01b (bản đồ) chỉ là bản minh họa: vị trí cửa hàng và thời gian đi bộ lấy từ dữ liệu mẫu <code>js/mock-data.js</code></td><td><code>pages/resident/</code>, <code>js/api-cu-dan.js</code></td></tr>
+    <tr><td>ĐH-24</td><td>Đã áp dụng; thông báo đọc dữ liệu thật, do trigger và hàm trong database tạo ra</td><td><code>pages/common/notifications.html</code>, <code>js/api-thong-bao.js</code>, <code>database/08_thong_bao.sql</code></td></tr>
+    <tr><td>ĐH-25</td><td>Đã áp dụng cho R-02: <code>id</code> không tìm thấy hoặc không có quyền xem thì báo và quay về R-01</td><td><code>pages/resident/voucher-detail.html</code></td></tr>
+    <tr><td>ĐH-10</td><td>Không áp dụng trong phiên bản v1.0.0: đăng nhập Google (FR-1.6) nằm ngoài phạm vi, P-02 không có nút đăng nhập Google</td><td><code>login.html</code></td></tr>
   </table></div>
   <h2>3. Phương án dự phòng: duyệt bằng SQL khi demo</h2>
   <p>Nếu trang A-04 gặp sự cố lúc demo, mở Supabase → SQL Editor và chạy các lệnh sau (thay giá trị trong dấu nháy).</p>
