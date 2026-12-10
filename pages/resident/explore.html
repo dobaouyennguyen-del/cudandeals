@@ -204,7 +204,7 @@
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const match = (v) =>
     (!state.cats.size || state.cats.has(v.cat)) && (!state.types.size || state.types.has(v.type)) &&
-    v.pct >= state.pct && (state.exp === 'all' || v.daysLeft <= +state.exp) && v.rating >= state.rate &&
+    v.pct >= state.pct && (state.exp === 'all' || v.daysLeft <= +state.exp) && (!state.rate || (v.reviews > 0 && v.rating >= state.rate)) &&
     (!state.q || norm(`${v.title} ${v.desc || ''} ${v.shop} ${v.cond || ''}`).includes(norm(state.q)));
 
   // ---- Lọc nhanh: mỗi chip là lối tắt của một ô trong bộ lọc chi tiết ----
@@ -249,7 +249,7 @@
       discount: (a, b) => b.pct - a.pct,
       end: (a, b) => a.daysLeft - b.daysLeft,
       left: (a, b) => b.left - a.left,
-      rating: (a, b) => b.rating - a.rating,
+      rating: (a, b) => (b.reviews > 0 ? b.rating : -1) - (a.reviews > 0 ? a.rating : -1) || b.reviews - a.reviews,   // chưa có đánh giá xuống cuối
       popular: (a, b) => (b.total - b.left) - (a.total - a.left),
     }[state.sort];
     list.sort(by);

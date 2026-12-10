@@ -18,6 +18,25 @@ export async function layLuotConLai(ids) {
   return data; // [{ voucher_id, luot_con_lai }, ...]
 }
 
+// Điểm trung bình và số đánh giá cho nhiều voucher (FR-7.3). Lỗi thì trả {} để trang vẫn chạy được.
+export async function layDiemDanhGia(ids) {
+  if (!ids.length) return {};
+  const { data, error } = await supabase.rpc('diem_danh_gia_voucher', { p_voucher_ids: ids });
+  if (error) { console.warn('Chưa tải được điểm đánh giá:', error.message); return {}; }
+  const out = {};
+  (data || []).forEach((r) => {
+    out[r.voucher_id] = { diem: r.diem_trung_binh === null ? null : Number(r.diem_trung_binh), so: Number(r.so_danh_gia) };
+  });
+  return out;   // { voucher_id: { diem, so } }
+}
+
+// Chi tiết đánh giá của một voucher: điểm, tỷ lệ từng mức sao, danh sách bình luận kèm phản hồi (FR-7.3)
+export async function layChiTietDanhGia(voucherId) {
+  const { data, error } = await supabase.rpc('chi_tiet_danh_gia_voucher', { p_voucher_id: voucherId });
+  if (error) throw error;
+  return data;   // null nếu voucher không được xem
+}
+
 // Trang Chi tiết: đọc một voucher theo id
 export async function layVoucher(voucherId) {
   const { data, error } = await supabase
@@ -100,7 +119,7 @@ function nhanGiam(r) {
   return /mua\s*1\s*t[aặ]ng\s*1/i.test(r.tieu_de || '') ? 'MUA 1 TẶNG 1' : 'TẶNG QUÀ';
 }
 
-export function chuyenVoucher(r, luot, khu = {}) {
+export function chuyenVoucher(r, luot, khu = {}, dg = null) {
   const ch = r.cua_hang || {};
   const conNgay = soNgayCon(r.ngay_ket_thuc);
   return {
@@ -124,8 +143,8 @@ export function chuyenVoucher(r, luot, khu = {}) {
     conditions: Array.isArray(r.dieu_kien) ? r.dieu_kien : undefined,
     address: ch.dia_chi || '',
     img: r.anh || '',
-    rating: Number(r.diem_danh_gia) || 0,
-    reviews: Number(r.so_danh_gia) || 0,
+    rating: dg && dg.so > 0 ? Number(dg.diem) : null,   // null = chưa có đánh giá (FR-7.3)
+    reviews: dg ? dg.so : 0,
     hot: false,
     status: conNgay < 0 ? 'expired' : 'active',
     added: r.ngay_tao ? new Date(r.ngay_tao).getTime() : (r.created_at ? new Date(r.created_at).getTime() : 0),
@@ -171,14 +190,15 @@ async function layNganhHang() {
 export async function taiDuLieuKhamPha() {
   const rows = await layDanhSachVoucher();
   const ids = rows.map((r) => r.voucher_id);
-  const [luot, categories, luu] = await Promise.all([
+  const [luot, categories, luu, diem] = await Promise.all([
     ids.length ? layLuotConLai(ids) : [],
     layNganhHang(),
     layVoucherDaLuu(),
+    layDiemDanhGia(ids),
   ]);
   const map = luotTheoId(ids, luot);
   const D = window.CDD_DATA || (window.CDD_DATA = {});   // ghi vào CHÍNH đối tượng này, không tạo đối tượng mới
-  D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id]));
+  D.vouchers = rows.map((r) => chuyenVoucher(r, map[r.voucher_id], {}, diem[r.voucher_id]));
   D.categories = categories;
   D.savedIds = luu.map((x) => x.voucher_id);
   if (window.CDD && window.CDD.syncSaved) window.CDD.syncSaved(D.savedIds);
@@ -190,8 +210,12 @@ export async function taiDuLieuChiTiet(id) {
   const D = await taiDuLieuKhamPha();
   const r = await layVoucher(id);
   if (!r) return null;
-  const luot = await layLuotConLai([id]);
-  const v = chuyenVoucher(r, luotTheoId([id], luot)[id]);
+  const [luot, ct] = await Promise.all([
+    layLuotConLai([id]),
+    layChiTietDanhGia(id).catch((e) => { console.warn('Chưa tải được đánh giá:', e.message); return null; }),
+  ]);
+  const v = chuyenVoucher(r, luotTheoId([id], luot)[id], {}, ct ? { diem: ct.diem_trung_binh, so: ct.so_danh_gia } : null);
+  v.danhGia = ct;   // null = không tải được: trang hiện thông báo thay vì "Chưa có đánh giá"
   const i = D.vouchers.findIndex((x) => x.id === v.id);
   if (i >= 0) D.vouchers[i] = v; else D.vouchers.push(v);
   return v;

@@ -53,7 +53,7 @@ window.CDD = (function () {
       <div class="vcard-body">
         <div class="vcard-shop text-truncate mb-1">${v.shop}</div>
         <a href="${link}" class="vcard-title">${v.title}</a>
-        <div class="vcard-meta"><span class="rating">${stars(v.rating)}</span> ${v.rating} <span class="text-muted-2">(${v.reviews})</span></div>
+        <div class="vcard-meta">${v.reviews > 0 ? `<span class="rating">${stars(v.rating)}</span> ${v.rating.toFixed(1)} <span class="text-muted-2">(${v.reviews})</span>` : '<span class="text-muted-2">Chưa có đánh giá</span>'}</div>
         <div class="vcard-meta text-muted-2"><i class="bi bi-geo-alt"></i>${v.address}</div>
         ${v.cond ? `<div class="vcard-meta vcard-cond text-muted-2"><i class="bi bi-receipt"></i>${v.cond} · ${v.time}</div>` : ''}
         <div class="vcard-meta vcard-due">${out ? `<span class="text-muted-2 fw-semibold"><i class="bi bi-slash-circle"></i>Đã phát hết ${v.total} mã</span>` : urgent
