@@ -18,7 +18,7 @@ window.CDD = (function () {
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
   const scopeTag = (v) => v.scope === 'area'
-    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu ${v.khuTen ? esc(v.khuTen) : 'của bạn'}</span>`
+    ? `<span class="tag tag-primary"><i class="bi bi-buildings"></i>Riêng khu ${v.khuTen ? esc(v.khuTen.replace(/^Khu dân cư\s+/i, '')) : 'của bạn'}</span>`
     : `<span class="tag tag-muted"><i class="bi bi-globe2"></i>Công khai</span>`;
 
   const findVoucher = (id) => { const D = window.CDD_DATA || {}; return (D.vouchers || []).find(v => v.id === id) || (D.offVouchers || []).find(v => v.id === id); };

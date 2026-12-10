@@ -72,7 +72,7 @@
   <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
       <h1>Ưu đãi dành cho bạn</h1>
-      <p>Voucher công khai và voucher riêng của <b>Khu dân cư Sunrise</b>.</p>
+      <p>Voucher công khai và voucher riêng của <b id="khuTenSub">khu dân cư của bạn</b>.</p>
     </div>
     <div class="view-toggle" role="tablist" aria-label="Chế độ xem">
       <a href="explore.html" id="toList" role="tab" aria-selected="true" class="on"><i class="bi bi-grid-3x3-gap"></i>Danh sách</a>
@@ -91,7 +91,7 @@
         <div class="offcanvas-body d-block p-0">
           <div class="cdd-card filter-card">
             <div class="f-title mt-0">Khu dân cư của bạn</div>
-            <div class="area-box mb-1"><i class="bi bi-buildings"></i>Khu dân cư Sunrise</div>
+            <div class="area-box mb-1"><i class="bi bi-buildings"></i><span id="khuTenBox">Khu dân cư của bạn</span></div>
             <a href="../common/profile.html" class="small-2">Đổi khu trong hồ sơ</a>
             <hr class="mb-0">
             <div class="f-title">Ngành hàng</div>
@@ -123,7 +123,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div class="pill-tabs" id="scopeTabs">
           <button class="pill active" data-scope="all">Tất cả <span class="n" data-n="all"></span></button>
-          <button class="pill" data-scope="area"><i class="bi bi-buildings"></i>Riêng khu Sunrise <span class="n" data-n="area"></span></button>
+          <button class="pill" data-scope="area"><i class="bi bi-buildings"></i>Riêng khu <span id="khuTenPill">của bạn</span> <span class="n" data-n="area"></span></button>
           <button class="pill" data-scope="public"><i class="bi bi-globe2"></i>Công khai <span class="n" data-n="public"></span></button>
         </div>
         <div class="d-flex gap-2 ms-auto">
@@ -177,7 +177,7 @@
   import { taiDuLieuKhamPha } from '../../js/api-cu-dan.js';
   import { yeuCauDangNhap } from '../../js/phien.js';
   const $ = (id) => document.getElementById(id);
-  await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html
+  const { hoSo } = await yeuCauDangNhap();   // chưa đăng nhập thì chuyển về login.html
   CDD.skeleton($('grid'), 6);          // khung chờ trong lúc tải
   try { await taiDuLieuKhamPha(); }
   catch (e) {
@@ -185,6 +185,12 @@
     throw e;
   }
   const D = window.CDD_DATA;           // lấy SAU khi tải xong
+  // Tên khu của chính cư dân (không viết cứng): chưa chọn khu hoặc không đọc được thì giữ chữ chung "khu dân cư của bạn"
+  const tenKhuCuaToi = (D.tenKhu || {})[hoSo?.khu_dan_cu_id] || '';
+  if (tenKhuCuaToi) {
+    $('khuTenSub').textContent = $('khuTenBox').textContent = tenKhuCuaToi;
+    $('khuTenPill').textContent = tenKhuCuaToi.replace(/^Khu dân cư\s+/i, '');
+  }
   const qs = new URLSearchParams(location.search);
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || qs.get('fx') === 'off';
   const state = { scope: 'all', cats: new Set(), types: new Set(), pct: 0, exp: 'all', rate: 0, q: '', sort: 'new' };
@@ -242,7 +248,7 @@
   let swapT = null, chips = [], list = [], shown = qs.get('all') ? 99 : PAGE;
   function render(animate = !noMotion) {
     shown = qs.get('all') ? 99 : PAGE;           // đổi bộ lọc / sắp xếp → quay về 12 thẻ đầu
-    // FR-3.1: chỉ hiện deal công khai + deal riêng khu của cư dân (dữ liệu mẫu đều thuộc khu Sunrise)
+    // FR-3.1: chỉ hiện deal công khai + deal riêng khu của cư dân (riêng khu: RLS ở database chỉ trả voucher thuộc khu của cư dân)
     list = D.vouchers.filter(match);
     ['all', 'area', 'public'].forEach(s => document.querySelector(`[data-n=${s}]`).textContent =
       s === 'all' ? list.length : list.filter(v => v.scope === s).length);

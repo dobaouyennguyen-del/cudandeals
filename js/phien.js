@@ -31,7 +31,7 @@ export async function yeuCauDangNhap() {
     return new Promise(() => {});          // dừng mã của trang trong lúc trình duyệt chuyển trang
   }
   const { data: hoSo, error } = await supabase.from('nguoi_dung')
-    .select('user_id, vai_tro, trang_thai').eq('user_id', session.user.id).maybeSingle();
+    .select('user_id, vai_tro, trang_thai, khu_dan_cu_id').eq('user_id', session.user.id).maybeSingle();
   // Lỗi mạng hoặc lỗi tạm thời: không đăng xuất. Quyền thật vẫn do RLS ở database chặn.
   if (error) return { session, hoSo: null };
   if (!hoSo || hoSo.trang_thai === 'bi_khoa') {
