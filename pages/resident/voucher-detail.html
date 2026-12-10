@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>R-02 Chi tiết voucher – CuDanDeals.vn</title>
+  <title>Chi tiết voucher – CuDanDeals.vn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -91,6 +91,7 @@
     }
     @media (prefers-reduced-motion: reduce) { .strip-track { animation: none; } }
   </style>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
 </head>
 <body data-role="resident" data-active="explore">
 <div id="cdd-header"></div>
@@ -238,7 +239,7 @@
   const D = window.CDD_DATA;
   const cat = (D.categories || []).find(c => c.id === v.cat) || { name: '', icon: 'bi-tag' };
   const ct = v.danhGia;   // kết quả RPC chi_tiet_danh_gia_voucher (null nếu không tải được)
-  document.title = `R-02 ${v.title} – CuDanDeals.vn`;
+  document.title = `${v.title} – CuDanDeals.vn`;
 
   $('heroImg').src = CDD.IMG + v.img; $('heroImg').alt = v.shop;
   $('heroDisc').textContent = v.badge; $('heroCat').textContent = cat.name; $('heroShop').textContent = v.shop;

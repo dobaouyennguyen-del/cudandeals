@@ -192,12 +192,12 @@
 
             <div class="col-6 col-md-4">
               <h6>Hỗ trợ & Liên hệ</h6>
-              <a href="#"><i class="bi bi-telephone me-2"></i>Hotline: 1900 8866</a>
-              <a href="#"><i class="bi bi-envelope me-2"></i>hotro@cudandeals.vn</a>
+              <a href="${ROOT}terms.html"><i class="bi bi-file-text me-2"></i>Điều khoản sử dụng</a>
+              <span class="d-block small-2 mt-2"><i class="bi bi-mortarboard me-2"></i>Đồ án môn IE104 – Nhóm 13, Trường ĐH Công nghệ Thông tin (ĐHQG-HCM)</span>
             </div>
           </div>
 
-          <div class="copy">© 2026 CuDanDeals.vn · Bảo lưu mọi quyền.</div>
+          <div class="copy">© 2026 CuDanDeals.vn · Đồ án môn học, không phải dịch vụ thương mại.</div>
         </div>
       </footer>`;
   }
