@@ -130,7 +130,8 @@
   import {
     layThongBao,
     danhDauDaDoc,
-    danhDauTatCaDaDoc
+    danhDauTatCaDaDoc,
+    capNhatThongBaoSapHetHan
   } from '../../js/api-thong-bao.js';
 
   const $ = (id) => document.getElementById(id);
@@ -427,6 +428,9 @@
 
     try {
       await yeuCauVaiTro(vaiTro);
+
+      // Chỉ cư dân có voucher đã lưu; hàm phía server tự bỏ qua vai trò khác.
+      if (vaiTro === 'cu_dan') await capNhatThongBaoSapHetHan();
 
       items = await layThongBao();
 
