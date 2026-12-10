@@ -21,7 +21,7 @@
     <div><h1>Thống kê hiệu quả</h1><p>Lượt nhận mã và lượt dùng tại cửa hàng của các voucher.</p></div>
     <div class="d-flex gap-2">
       <select class="form-select w-auto" id="vSel" style="min-height:44px" aria-label="Chọn voucher"><option value="all">Tất cả voucher</option></select>
-      <select class="form-select w-auto" style="min-height:44px" aria-label="Khoảng thời gian"><option>30 ngày qua</option><option>7 ngày qua</option><option>90 ngày qua</option></select>
+      <select class="form-select w-auto" id="kySel" style="min-height:44px" aria-label="Khoảng thời gian"><option value="30">30 ngày qua</option><option value="7">7 ngày qua</option><option value="90">90 ngày qua</option></select>
     </div>
   </div>
   <div class="row g-3 mb-4" id="kpis"></div>
@@ -41,35 +41,59 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="../../js/charts.js"></script>
 <script src="../../js/layout.js"></script>
-<script src="../../js/mock-data.js"></script>
+<script>window.CDD_DATA = { vouchers: [], offVouchers: [], categories: [], reviews: [], areas: [] };</script>
 <script src="../../js/components.js"></script>
-<script>
-  const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
-  const VS = D.partnerVouchers.filter(v => v.received > 0);
-  VS.forEach(v => $('vSel').insertAdjacentHTML('beforeend', `<option value="${v.id}">${v.title}</option>`));
-  const days = Array.from({ length: 30 }, (_, i) => `${String(i + 1).padStart(2, '0')}/10`);
-  // Dữ liệu mẫu theo ngày (Phase 3: tổng hợp từ codes & redemptions trên Firestore)
-  const base = days.map((_, i) => Math.round(6 + 4 * Math.sin(i / 3) + i / 4));
-  let chart;
-  function draw(id) {
-    const v = VS.find(x => x.id === id), k = v ? v.received / 246 : 1;
-    const recv = base.map(n => Math.round(n * k * 1.2)), used = recv.map((n, i) => Math.round(n * (0.5 + 0.1 * Math.sin(i))));
-    const R = v ? v.received : 246, U = v ? v.used : 150;
-    $('kpis').innerHTML = [['Lượt nhận mã', R, 'ic-orange', 'bi-download'], ['Lượt đã dùng', U, 'ic-green', 'bi-check2-circle'], ['Tỷ lệ sử dụng', Math.round(U / R * 100) + '%', 'ic-blue', 'bi-percent'], ['Đánh giá TB', '4.8', 'ic-amber', 'bi-star']]
-      .map(([l, n, c, i]) => `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${n}</div></div></div>`).join('');
-    $('chartSub').textContent = (v ? v.title : 'Tất cả voucher') + ' · 30 ngày qua';
+<script type="module">
+  import { yeuCauVaiTro, hienNguoiDung, dichLoi, anToan } from '../../js/phien.js';
+  import { layCuaHangCuaToi, layVoucherCuaToi, layMaDeThongKe, nhanNgay, tongHopMa, tyLeSuDung } from '../../js/api-doi-tac.js';
+
+  const $ = (id) => document.getElementById(id);
+  const ST = {
+    cho_duyet: ['Chờ duyệt', 'tag-warning'], dang_chay: ['Đang chạy', 'tag-success'], tam_tat: ['Tạm tắt', 'tag-muted'],
+    het_luot: ['Hết lượt', 'tag-muted'], het_han: ['Hết hạn', 'tag-muted'], bi_go: ['Bị gỡ', 'tag-danger'], tu_choi: ['Từ chối', 'tag-danger'],
+  };
+  let DS = [], MA = [], soNgay = 30, voucherId = 'all', chart;
+
+  function ve() {
+    const t = tongHopMa(MA, soNgay, voucherId);
+    $('kpis').innerHTML = [
+      ['Lượt nhận mã', t.tongNhan, 'ic-orange', 'bi-download'],
+      ['Lượt đã dùng', t.tongDung, 'ic-green', 'bi-check2-circle'],
+      ['Tỷ lệ sử dụng', tyLeSuDung(t.tongDung, t.tongNhan) + '%', 'ic-blue', 'bi-percent'],
+      ['Mã đang được giữ', t.dangGiu, 'ic-amber', 'bi-hourglass-split'],
+    ].map(([l, n, c, i]) => `<div class="col-6 col-lg-3"><div class="cdd-card kpi"><div class="top">${l}<span class="ic ${c}"><i class="bi ${i}"></i></span></div><div class="num">${n}</div></div></div>`).join('');
+    const ten = voucherId === 'all' ? 'Tất cả voucher' : (DS.find(v => v.voucher_id === voucherId)?.tieu_de || '');
+    $('chartSub').textContent = ten + ' · ' + soNgay + ' ngày qua, tính theo ngày nhận mã';
+    const ngay = nhanNgay(soNgay);
     if (chart) chart.destroy();
-    chart = CDDChart.line($('c1'), days, [{ label: 'Nhận mã', data: recv }, { label: 'Đã dùng', data: used }]);
-    CDDChart.table($('tb'), ['Ngày', 'Nhận mã', 'Đã dùng'], days.map((d, i) => [d, recv[i], used[i]]));
+    chart = CDDChart.line($('c1'), ngay, [{ label: 'Nhận mã', data: t.nhan }, { label: 'Đã dùng', data: t.dung }]);
+    CDDChart.table($('tb'), ['Ngày', 'Nhận mã', 'Đã dùng'], ngay.map((d, i) => [d, t.nhan[i], t.dung[i]]));
+    $('rows').innerHTML = DS.map((v) => {
+      const k = tongHopMa(MA, soNgay, v.voucher_id), p = tyLeSuDung(k.tongDung, k.tongNhan);
+      const [nhanTT, mau] = ST[v.hien_thi] || [v.hien_thi, 'tag-muted'];
+      return `<tr><td><span class="fw-semibold">${anToan(v.tieu_de)}</span></td><td><span class="tag ${mau}">${nhanTT}</span></td>
+        <td class="text-end">${k.tongNhan}</td><td class="text-end fw-semibold">${k.tongDung}</td>
+        <td><div class="d-flex align-items-center gap-2"><div class="progress flex-fill" style="height:8px;background:#F1F5F9"><div class="progress-bar" style="width:${p}%;background:var(--primary)"></div></div><span class="small-2 fw-semibold">${p}%</span></div></td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="text-center text-muted-2 py-4">Cửa hàng chưa có voucher nào.</td></tr>';
   }
-  const ST = { active: ['Đang chạy', 'tag-success'], paused: ['Tạm tắt', 'tag-muted'], soldout: ['Hết lượt', 'tag-muted'], expired: ['Hết hạn', 'tag-muted'], removed: ['Bị gỡ', 'tag-danger'], pending: ['Chờ duyệt', 'tag-warning'] };
-  $('rows').innerHTML = VS.map(v => { const p = Math.round(v.used / v.received * 100); return `<tr>
-    <td><div class="d-flex align-items-center gap-3"><img class="thumb" src="${CDD.IMG}${v.img}" alt=""><span class="fw-semibold">${v.title}</span></div></td>
-    <td><span class="tag ${ST[v.status][1]}">${ST[v.status][0]}</span></td>
-    <td class="text-end">${v.received}</td><td class="text-end fw-semibold">${v.used}</td>
-    <td><div class="d-flex align-items-center gap-2"><div class="progress flex-fill" style="height:8px;background:#F1F5F9"><div class="progress-bar" style="width:${p}%;background:var(--primary)"></div></div><span class="small-2 fw-semibold" style="width:38px">${p}%</span></div></td></tr>`; }).join('');
-  $('vSel').addEventListener('change', (e) => draw(e.target.value));
-  draw('all');
+
+  $('vSel').addEventListener('change', (e) => { voucherId = e.target.value; ve(); });
+  $('kySel').addEventListener('change', (e) => { soNgay = Number(e.target.value); ve(); });
+
+  (async () => {
+    await yeuCauVaiTro('doi_tac');
+    try {
+      const ch = await layCuaHangCuaToi();
+      if (!ch) { $('rows').innerHTML = '<tr><td colspan="5" class="text-center text-muted-2 py-4">Tài khoản chưa có hồ sơ cửa hàng.</td></tr>'; return; }
+      hienNguoiDung(ch.ten_cua_hang, 'Đối tác');
+      DS = await layVoucherCuaToi(ch.cua_hang_id);
+      MA = await layMaDeThongKe(DS.map(v => v.voucher_id), 90);
+      DS.forEach(v => $('vSel').insertAdjacentHTML('beforeend', `<option value="${anToan(v.voucher_id)}">${anToan(v.tieu_de)}</option>`));
+      ve();
+    } catch (e) {
+      $('rows').innerHTML = `<tr><td colspan="5" class="text-center text-muted-2 py-4">${anToan(dichLoi(e))}</td></tr>`;
+    }
+  })();
 </script>
 </body>
 </html>
