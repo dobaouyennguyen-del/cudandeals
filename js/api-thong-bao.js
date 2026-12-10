@@ -32,3 +32,10 @@ export async function danhDauTatCaDaDoc() {
 
   if (error) throw error;
 }
+
+// Cu dan mo trang Thong bao: server tu tao thong bao cho voucher da luu sap het han (FR-6.1).
+// Ham chi tao khi chua co thong bao cho voucher do. Loi o buoc nay khong duoc chan viec xem thong bao.
+export async function capNhatThongBaoSapHetHan() {
+  const { error } = await supabase.rpc('tao_thong_bao_sap_het_han');
+  if (error) console.warn('Chua cap nhat duoc thong bao sap het han:', error.message);
+}
