@@ -257,7 +257,12 @@ export async function taiVi() {
       const gio = m.han_giu_cho ? Math.ceil((new Date(m.han_giu_cho) - Date.now()) / 3600000) : 0;
       wallet.unused.push({ ...base, holdLeft: Math.max(0, gio) });
     } else if (nhom === 'used') {
-      wallet.used.push({ ...base, usedAt: ngayGio(m.thoi_diem_dung), saved: Number(m.so_tien_tiet_kiem) || 0 });
+      wallet.used.push({
+        ...base,
+        usedAt: ngayGio(m.thoi_diem_dung),
+        usedAtIso: m.thoi_diem_dung || null,
+        saved: Number(m.so_tien_tiet_kiem) || 0,
+      });
     } else {
       wallet.expired.push({ ...base, expiredAt: ddmmyyyy(m.han_giu_cho) });
     }
