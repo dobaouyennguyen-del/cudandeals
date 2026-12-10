@@ -230,7 +230,7 @@
       tag = `<span class="tag tag-primary"><i class="bi bi-bookmark-fill"></i>Đã lưu</span>`;
       info = `<i class="bi bi-clock me-1"></i>Còn ${v.daysLeft} ngày · còn ${v.left} mã`;
       act = `<button class="btn btn-sm btn-light" data-save="${v.id}"><i class="bi bi-bookmark-x"></i><span>Bỏ lưu</span></button>
-             <button class="btn btn-sm btn-accent" data-code="${v.id}"><i class="bi bi-ticket-perforated"></i>Nhận mã</button>`;
+             ${CDD.isOut(v) ? `<button class="btn btn-sm btn-light" disabled><i class="bi bi-slash-circle"></i>Đã hết mã</button>` : `<button class="btn btn-sm btn-accent" data-code="${v.id}"><i class="bi bi-ticket-perforated"></i>Nhận mã</button>`}`;
     } else if (tab === 'unused') {
       tag = v.daysLeft <= 3
         ? `<span class="tag tag-warning"><span class="pulse-dot"></span>Còn ${v.daysLeft} ngày</span>`

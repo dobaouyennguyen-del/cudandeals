@@ -142,6 +142,7 @@ export function chuyenVoucher(r, luot, khu = {}, dg = null) {
     desc: r.mo_ta || '',
     conditions: Array.isArray(r.dieu_kien) ? r.dieu_kien : undefined,
     address: ch.dia_chi || '',
+    hotline: ch.hotline || '',
     img: r.anh || '',
     khuTen: khu[r.khu_dan_cu_id] || '',   // tên khu của voucher riêng khu (khu = { khu_dan_cu_id: ten_khu })
     rating: dg && dg.so > 0 ? Number(dg.diem) : null,   // null = chưa có đánh giá (FR-7.3)

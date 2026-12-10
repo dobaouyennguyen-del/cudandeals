@@ -176,12 +176,12 @@
         <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="${CDDMap.directions(s.name, s.address)}"><i class="bi bi-sign-turn-right"></i>Chỉ đường</a>
       </div>
       <div class="fw-bold mb-1">${vs.length} ưu đãi tại quán</div>
-      ${vs.map(v => `<a class="mini-v" href="voucher-detail.html?id=${v.id}">
+      ${vs.map(v => `<div class="mini-v">
           <span class="b">${v.badge}</span>
           <span class="flex-fill"><span class="t d-block">${v.title}</span>
             <span class="small-2 ${v.daysLeft <= 3 ? 'text-accent fw-semibold' : 'text-muted-2'}">${v.daysLeft <= 3 ? '<span class="pulse-dot d-inline-block align-middle" style="width:7px;height:7px;margin-right:4px"></span>' : ''}Còn ${v.daysLeft} ngày · còn ${v.left}/${v.total} mã</span></span>
-          <i class="bi bi-chevron-right text-muted-2"></i></a>`).join('')}
-      <button class="btn btn-accent w-100 mt-2" data-code="${vs[0].id}"><i class="bi bi-ticket-perforated"></i>Nhận mã ${vs.length > 1 ? 'ưu đãi tốt nhất' : ''}</button>
+          </div>`).join('')}
+      <a class="btn btn-accent w-100 mt-2" href="explore.html"><i class="bi bi-compass"></i>Xem ưu đãi thật ở trang Khám phá</a>
       ${nearList.length ? `<hr><div class="small-2 fw-bold text-muted-2 text-uppercase mb-1">Gần bạn khác</div>
         ${nearList.map(n => `<button class="near" data-shop="${n.name}"><span class="ic" style="background:${COLORS[n.cat]}"><i class="bi ${D.categories.find(c => c.id === n.cat).icon}"></i></span>
           <span class="flex-fill"><b class="d-block small">${n.name}</b><span class="small-2 text-muted-2">${minutes(n.name)} phút đi bộ · ${n.list.filter(vOk).length} ưu đãi</span></span><i class="bi bi-chevron-right text-muted-2"></i></button>`).join('')}` : ''}
