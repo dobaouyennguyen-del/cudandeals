@@ -37,7 +37,7 @@
 
   <!-- ====================== 1. KIẾN TRÚC ====================== -->
   <h2>1. Kiến trúc hệ thống</h2>
-  <p>Hệ thống không có máy chủ ứng dụng riêng cho phần nghiệp vụ. Trình duyệt tải trang tĩnh từ Vercel (địa chỉ chính, Production; GitHub Pages là bản dự phòng) rồi gọi thẳng Supabase bằng thư viện supabase-js. Supabase Auth lo tài khoản, PostgreSQL lưu dữ liệu, và mọi quy tắc nhạy cảm (phân quyền, nhận mã, xác nhận mã) được kiểm tra trong cơ sở dữ liệu. Máy chủ Node.js trên Vercel chỉ làm một việc: giữ khóa API và gọi AI cho chức năng điền sẵn form voucher (FR-5.1).</p>
+  <p>Hệ thống không có máy chủ ứng dụng riêng cho phần nghiệp vụ. Trình duyệt tải trang tĩnh từ Vercel (địa chỉ chính, Production; GitHub Pages là bản dự phòng) rồi gọi thẳng Supabase bằng thư viện supabase-js. Supabase Auth lo tài khoản, PostgreSQL lưu dữ liệu, và các quy tắc nhạy cảm chính (phân quyền, nhận mã, xác nhận mã) được kiểm tra trong cơ sở dữ liệu; những hạn chế đã biết được ghi trong báo cáo Final. Máy chủ Node.js trên Vercel chỉ làm một việc: giữ khóa API và gọi AI cho chức năng điền sẵn form voucher (FR-5.1).</p>
 
   <div class="fig">
     <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ kiến trúc hệ thống CuDanDeals.vn">
@@ -153,10 +153,10 @@
   <div class="tbl"><table>
     <tr><th>Thành phần</th><th>Nơi chạy</th><th>Chịu trách nhiệm</th><th>Không làm</th><th>Khóa, bí mật nắm giữ</th><th>Yêu cầu</th></tr>
     <tr><td>Giao diện</td><td>Trình duyệt của người dùng</td><td>Hiển thị, kiểm tra dữ liệu nhập cơ bản, ẩn trang và nút theo vai trò, dịch lỗi sang tiếng Việt</td><td>Không quyết định quyền; không tự tính lượt; không giữ khóa bí mật</td><td>Khóa publishable của Supabase (công khai được), token phiên của người dùng</td><td>NFR-6, FR-1.1</td></tr>
-    <tr><td>Trang tĩnh trên Vercel</td><td>Vercel</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ chính (Production), tự triển khai lại khi nhánh <code>main</code> thay đổi</td><td>Không chạy mã nghiệp vụ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
-    <tr><td>GitHub Pages</td><td>GitHub</td><td>Bản dự phòng, phục vụ cùng mã nguồn nhánh <code>main</code> khi địa chỉ chính gặp sự cố</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>NFR-2</td></tr>
+    <tr><td>Trang tĩnh trên Vercel</td><td>Vercel</td><td>Lưu và phục vụ trang tĩnh; là địa chỉ chính (Production), tự triển khai lại khi nhánh <code>main</code> thay đổi</td><td>Không chạy mã nghiệp vụ, không lưu dữ liệu người dùng</td><td>Không có</td><td>Không có</td></tr>
+    <tr><td>GitHub Pages</td><td>GitHub</td><td>Bản dự phòng, phục vụ cùng mã nguồn nhánh <code>main</code> khi địa chỉ chính gặp sự cố</td><td>Không chạy mã phía máy chủ, không lưu dữ liệu người dùng</td><td>Không có</td><td>Không có</td></tr>
     <tr><td>Supabase Auth</td><td>Supabase</td><td>Tài khoản, mật khẩu đã băm, cấp và làm mới token, đặt lại mật khẩu</td><td>Không lưu thông tin nghiệp vụ (nằm ở bảng <code>nguoi_dung</code>)</td><td>Mật khẩu người dùng (đã băm)</td><td>FR-1.1, 1.2, 1.3</td></tr>
-    <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng theo ERD và bảng luot_goi_ai (đếm lượt gọi AI); quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4, mục 9.1</td></tr>
+    <tr><td>PostgreSQL và RLS</td><td>Supabase</td><td>Lưu 9 bảng theo ERD và bảng luot_goi_ai (đếm lượt gọi AI); quy tắc RLS quyết định mỗi vai trò đọc, ghi được dòng nào theo ma trận phân quyền</td><td>Không tin kiểm tra từ trình duyệt</td><td>Toàn bộ dữ liệu; khóa secret chỉ dùng trong bảng điều khiển, không nằm trong mã</td><td>NFR-4</td></tr>
     <tr><td>Hàm trong database</td><td>Supabase</td><td><code>nhan_ma</code>, <code>tra_ma</code> (BR-2 đến BR-10), <code>xac_nhan_ma</code> (BR-8), <code>luot_con_lai</code> (BR-5), <code>bat_tat_voucher</code> (FR-2.3), <code>khoa_tai_khoan</code> (FR-4.4), <code>ghi_luot_goi_ai</code> (giới hạn 10 lượt gọi AI mỗi ngày, FR-5.1): kiểm tra trọn vẹn rồi mới ghi, chống hai người thao tác cùng lúc</td><td>Không gọi dịch vụ bên ngoài</td><td>Chạy với quyền của chủ hàm (security definer)</td><td>FR-3.4, FR-2.5</td></tr>
     <tr><td>Server Node.js</td><td>Vercel</td><td>Nhận mô tả ưu đãi, kiểm tra người gọi là đối tác, giới hạn 10 lượt gọi AI mỗi ngày, gọi AI, trả JSON</td><td>Không đọc, ghi dữ liệu nghiệp vụ (chỉ ghi lượt gọi AI); không lưu nội dung người dùng gửi</td><td>Khóa API của AI, đặt trong biến môi trường</td><td>FR-5.1, NFR-4, BR-16</td></tr>
     <tr><td>Dịch vụ AI</td><td>Bên thứ ba</td><td>Tách tên voucher, loại và mức ưu đãi, ngày, số lượt, điều kiện từ văn bản (nhận được nội dung mô tả mà đối tác gửi)</td><td>Không tự lưu voucher: đối tác luôn xem lại rồi mới gửi duyệt</td><td>Không có khóa của hệ thống</td><td>FR-5.1</td></tr>
@@ -172,7 +172,7 @@
   <div class="tbl"><table>
     <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
     <tr><td>ĐH-01</td><td>Khách chưa đăng nhập chỉ vào được nhóm trang công khai P-01 đến P-04.</td><td>Mở trang R, B, A hoặc C khi chưa đăng nhập: chuyển về P-02 Đăng nhập kèm <code>?next=</code> và dòng nhắc cần đăng nhập.</td><td>FR-1.1</td></tr>
-    <tr><td>ĐH-02</td><td>Mỗi tài khoản có một vai trò và chỉ vào được nhóm trang của vai trò đó: cư dân vào R, đối tác vào B, Ban quản lý vào A; nhóm C dùng chung cho cả ba.</td><td>Mở trang của vai trò khác: chuyển về trang mặc định của vai trò mình (ĐH-03), không hiện nội dung trang kia.</td><td>FR-1.1, mục 9.1</td></tr>
+    <tr><td>ĐH-02</td><td>Mỗi tài khoản có một vai trò và chỉ vào được nhóm trang của vai trò đó: cư dân vào R, đối tác vào B, Ban quản lý vào A; nhóm C dùng chung cho cả ba. Ngoại lệ: trang Chi tiết voucher R-02 đối tác và Ban quản lý đều mở được, nhưng chỉ ở chế độ xem.</td><td>Mở trang của vai trò khác: chuyển về trang mặc định của vai trò mình (ĐH-03), không hiện nội dung trang kia. Riêng R-02 ở chế độ xem thì không có nút Lưu và Nhận mã.</td><td>FR-1.1</td></tr>
     <tr><td>ĐH-03</td><td>Đăng nhập thành công thì vào trang mặc định theo vai trò.</td><td>Cư dân: R-01 Khám phá. Đối tác: B-01 Tổng quan. Ban quản lý: A-01 Tổng quan BQL.</td><td>FR-1.1</td></tr>
     <tr><td>ĐH-04</td><td>Tài khoản bị khóa không dùng được hệ thống.</td><td>Lúc đăng nhập: báo lỗi ở P-02 và không tạo phiên. Đang dùng mà bị khóa: lần mở trang kế tiếp bị đăng xuất và về P-02.</td><td>FR-4.4, 4.5, BR-10</td></tr>
     <tr><td>ĐH-05</td><td>Đăng xuất xóa phiên đăng nhập.</td><td>Về P-02. Bấm nút Quay lại của trình duyệt cũng không xem được trang cũ (ĐH-01 chặn lại).</td><td>FR-1.1</td></tr>
@@ -192,7 +192,7 @@
   <h3>2.3. Khu vực cư dân</h3>
   <div class="tbl"><table>
     <tr><th>Mã</th><th>Quy tắc</th><th>Kết quả điều hướng</th><th>Yêu cầu</th></tr>
-    <tr><td>ĐH-12</td><td>R-01 có hai chế độ Danh sách và Bản đồ.</td><td>Nút chuyển qua lại giữa R-01 và R-01b; bấm thẻ voucher hoặc cửa hàng thì sang R-02 với <code>?id=</code>.</td><td>FR-3.5, 3.6</td></tr>
+    <tr><td>ĐH-12</td><td>R-01 có hai chế độ Danh sách và Bản đồ.</td><td>Nút chuyển qua lại giữa R-01 và R-01b. R-01 là danh sách ưu đãi thật từ Supabase; R-01b chỉ là bản đồ minh họa, bấm một ghim thì hiện thông tin cửa hàng kèm nút “Xem ưu đãi thật ở trang Khám phá” để quay về R-01. Bấm thẻ voucher ở R-01 thì sang R-02 với <code>?id=</code>.</td><td>FR-3.5, 3.6</td></tr>
     <tr><td>ĐH-13</td><td>Voucher hết hạn, bị gỡ, chưa duyệt hoặc không thuộc khu của cư dân thì không xem chi tiết được.</td><td>R-02 báo voucher không còn khả dụng và đưa lối về R-01.</td><td>FR-3.2, BR-12, BR-13</td></tr>
     <tr><td>ĐH-14</td><td>Nhận mã thành công không rời trang.</td><td>Hiện hộp mã ưu đãi (mã, QR, hạn giữ chỗ) ngay trên R-01 hoặc R-02; mã xuất hiện ở R-03 tab Chưa dùng. Hết lượt hoặc vi phạm quy tắc: báo lỗi tại chỗ.</td><td>FR-3.4, BR-6</td></tr>
     <tr><td>ĐH-15</td><td>Từ R-03 mở chi tiết voucher thì quay lại đúng ví.</td><td>R-03 sang R-02 kèm <code>&from=wallet</code>; nút quay lại ở R-02 về R-03. Trả lại mã xong ở lại R-03 và danh sách tải lại.</td><td>FR-3.7, BR-7</td></tr>
@@ -214,7 +214,7 @@
     <tr><td>ĐH-21</td><td>Duyệt, từ chối, gỡ đều cần xác nhận và không rời A-04.</td><td>Hộp xác nhận hiện trước khi ghi; xong thì danh sách tải lại và mục đó chuyển sang tab tương ứng (Đang hiển thị, Đã từ chối, Đã gỡ). Từ chối cửa hàng bắt buộc nhập lý do.</td><td>FR-4.1, 4.2</td></tr>
     <tr><td>ĐH-22</td><td>Voucher chỉ xuất hiện ở khu vực cư dân sau khi được duyệt.</td><td>Sau khi duyệt ở A-04, voucher hiện ở R-01 của cư dân thuộc phạm vi; voucher bị gỡ biến mất khỏi R-01 và R-02 trả về theo ĐH-13.</td><td>FR-4.2, BR-13</td></tr>
     <tr><td>ĐH-23</td><td>A-04 mở thẳng tab cửa hàng bằng <code>?tab=shops</code>; A-03 mở tab chờ duyệt bằng <code>?tab=pending</code>.</td><td>Dùng cho liên kết từ A-01 Tổng quan và từ thông báo “Hồ sơ đối tác mới cần duyệt”.</td><td>FR-6.1</td></tr>
-    <tr><td>ĐH-24</td><td>C-01 và C-02 dùng chung, hiển thị theo vai trò của người đang đăng nhập.</td><td>Header và menu của C-01, C-02 theo vai trò; bấm một thông báo thì đi tới trang liên quan (voucher mới: R-02; hồ sơ được duyệt: B-01; hồ sơ mới: A-03).</td><td>FR-1.4, 6.1</td></tr>
+    <tr><td>ĐH-24</td><td>C-01 và C-02 dùng chung, hiển thị theo vai trò của người đang đăng nhập.</td><td>Header và menu của C-01, C-02 theo vai trò; bấm một thông báo thì đi tới trang liên quan (voucher mới: R-02; hồ sơ được duyệt: B-02; hồ sơ mới: A-03).</td><td>FR-1.4, 6.1</td></tr>
     <tr><td>ĐH-25</td><td>Địa chỉ có tham số không hợp lệ (thiếu <code>id</code>, <code>id</code> không tồn tại, tab lạ).</td><td>Trang chi tiết đưa về trang danh sách của nó; trang danh sách mở tab mặc định. Không hiện trang trắng hay lỗi kỹ thuật.</td><td>NFR-6</td></tr>
   </table></div>
 
