@@ -55,6 +55,7 @@
   import {
     kiemTraQuyenAdmin, layDanhSachKhu, themKhu, suaKhu, xoaKhu, chuanHoaMa, dichLoiDanhMuc
   } from '../../js/api-quan-tri-danh-muc.js';
+  import { anToan } from '../../js/phien.js';
 
   const D = window.CDD_DATA, $ = (id) => document.getElementById(id);
   let editingId = null, q = '', idDaSuaTay = false;
@@ -82,14 +83,14 @@
       return;
     }
     $('rows').innerHTML = list.map((a) => `<tr>
-      <td><div class="d-flex align-items-center gap-3"><span class="kpi"><span class="ic ic-blue"><i class="bi bi-buildings"></i></span></span><div class="fw-semibold">${a.name}</div></div></td>
-      <td><code>${a.id}</code></td>
-      <td class="small-2">${a.address || '<span class="text-muted-2">—</span>'}</td>
+      <td><div class="d-flex align-items-center gap-3"><span class="kpi"><span class="ic ic-blue"><i class="bi bi-buildings"></i></span></span><div class="fw-semibold">${anToan(a.name)}</div></div></td>
+      <td><code>${anToan(a.id)}</code></td>
+      <td class="small-2">${anToan(a.address) || '<span class="text-muted-2">—</span>'}</td>
       <td class="text-center fw-semibold">${a.residents.toLocaleString('vi-VN')}</td>
       <td class="text-end text-nowrap">
         <a class="btn btn-sm btn-light-primary" href="residents.html?area=${encodeURIComponent(a.id)}"><i class="bi bi-people"></i>Xem cư dân</a>
-        <button class="icon-btn" data-edit="${a.id}" title="Sửa" aria-label="Sửa"><i class="bi bi-pencil"></i></button>
-        <button class="icon-btn" data-del="${a.id}" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
+        <button class="icon-btn" data-edit="${anToan(a.id)}" title="Sửa" aria-label="Sửa"><i class="bi bi-pencil"></i></button>
+        <button class="icon-btn" data-del="${anToan(a.id)}" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
       </td></tr>`).join('');
   }
 
