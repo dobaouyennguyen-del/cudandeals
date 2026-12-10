@@ -61,13 +61,6 @@
     .pillw { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,255,255,.16); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; margin: 6px 6px 0 0; }
     .ms-bar { height: 10px; border-radius: 10px; background: rgba(255,255,255,.22); overflow: hidden; }
     .ms-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #FDE68A, #FBBF24); transition: width 1.4s .3s cubic-bezier(.2,.7,.2,1); }
-    .months { display: flex; align-items: flex-end; gap: 10px; height: 140px; }
-    .months .m { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-    .months .b { width: 100%; max-width: 32px; border-radius: 8px 8px 4px 4px; background: rgba(255,255,255,.32); height: 0; transition: height 1s cubic-bezier(.2,.7,.2,1); }
-    .months .m.cur .b { background: #FDE68A; box-shadow: 0 0 18px rgba(253,230,138,.6); }
-    .months .v { font-size: 11px; font-weight: 700; opacity: 0; transition: opacity .4s 1s; }
-    .months .t { font-size: 12px; opacity: .85; }
-    .months.go .v { opacity: .95; }
     .btn-glass { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.35); }
     .btn-glass:hover { background: rgba(255,255,255,.28); color: #fff; }
     .btn-glass .bi-chevron-down { transition: transform .25s; } .btn-glass[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
@@ -100,7 +93,7 @@
     <p>Quản lý voucher đã lưu và mã ưu đãi đã nhận.</p>
   </div>
 
-<!-- "Bạn đã tiết kiệm được" – FR-3.9 (tính từ số tiền tiết kiệm của các lần dùng mã trong tháng) -->
+  <!-- "Bạn đã tiết kiệm được" – FR-3.9 (tính từ số tiền tiết kiệm của các lần dùng mã trong tháng) -->
   <section class="save-hero mb-4" id="saveHero">
     <div class="row g-4 align-items-center">
       <div class="col-12">
@@ -284,7 +277,7 @@
   // Số lượng ở thẻ thống kê & tab lấy từ dữ liệu ví
   refreshCounts();
 
-// ---- FR-3.9 Bạn đã tiết kiệm được (cộng so_tien_tiet_kiem của các mã da_dung trong tháng hiện tại) ----
+  // ---- FR-3.9 Bạn đã tiết kiệm được (cộng so_tien_tiet_kiem của các mã da_dung trong tháng hiện tại) ----
   const now = new Date();
   const curMonth = now.getMonth() + 1;
   const curYear = now.getFullYear();
