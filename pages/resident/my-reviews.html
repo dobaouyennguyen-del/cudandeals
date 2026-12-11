@@ -59,7 +59,7 @@
       const r = w.review, v = CDD.findVoucher(w.v) || { shop: 'Cửa hàng', title: 'Voucher', img: '' };
       const sua = dangSua === w.maId;
       return `<div class="cdd-card">
-        <div class="d-flex gap-3 align-items-start">${v.img ? `<img src="${CDD.IMG}${v.img}" class="thumb" alt="">` : ''}
+        <div class="d-flex gap-3 align-items-start">${v.img ? `<img src="${CDD.imgSrc(v.img)}" class="thumb" alt="">` : ''}
           <div class="flex-fill" style="min-width:0">
             <div class="d-flex justify-content-between flex-wrap gap-2"><b>${anToan(v.shop)}</b>${sua ? '' : `<span class="rating">${CDD.stars(r.stars)}</span>`}</div>
             <div class="small-2 text-muted-2">Voucher: ${anToan(v.title)} · ${anToan(r.date)}</div>
