@@ -19,6 +19,9 @@
     .vc-title { font-weight: 700; font-size: 16px; margin: 4px 0 10px; }
     .upload { border: 2px dashed #CBD5E1; border-radius: 12px; background: var(--bg); padding: 28px; text-align: center; color: var(--muted); cursor: pointer; }
     .upload:hover { border-color: var(--primary); color: var(--primary); }
+    .vc-img.has-img { background-size: cover; background-position: center; }
+    .vc-img.has-img > i { display: none; }
+    .upload img { max-height: 160px; max-width: 100%; border-radius: 8px; }
     .area-select { display: none; }
     .area-select.show { display: block; }
     .ai-filled { animation: flash 1.2s ease; }
@@ -99,13 +102,17 @@
           </div>
 
           <div>
-            <label class="form-label">Ảnh voucher</label>
-            <label class="upload d-block">
-              <input type="file" accept="image/png,image/jpeg" hidden>
-              <i class="bi bi-cloud-arrow-up fs-2 d-block mb-1"></i>
-              <span class="fw-semibold">Kéo thả hoặc bấm để tải ảnh</span>
-              <span class="d-block small-2 mt-1">PNG, JPG tối đa 5MB · ảnh chưa được lưu ở bản này (làm ở mốc sau)</span>
+            <label class="form-label" for="imgInput">Ảnh voucher</label>
+            <label class="upload d-block" id="imgDrop">
+              <input id="imgInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <span id="imgEmpty">
+                <i class="bi bi-cloud-arrow-up fs-2 d-block mb-1"></i>
+                <span class="fw-semibold">Bấm để chọn ảnh</span>
+                <span class="d-block small-2 mt-1">JPG, PNG hoặc WebP, tối đa 5MB · không bắt buộc</span>
+              </span>
+              <img id="imgPrev" class="d-none" alt="Ảnh voucher đã chọn">
             </label>
+            <button type="button" id="imgClear" class="btn btn-sm btn-link text-danger px-0 d-none"><i class="bi bi-x-circle me-1"></i>Bỏ ảnh</button>
           </div>
         </section>
 
@@ -177,7 +184,7 @@
       <div class="preview-card">
         <div class="fw-semibold mb-2"><i class="bi bi-eye me-1"></i>Cư dân sẽ thấy như sau</div>
         <div class="vc">
-          <div class="vc-img"><span class="disc" id="pvDisc">GIẢM 30%</span><i class="bi bi-cup-hot"></i></div>
+          <div class="vc-img" id="pvImg"><span class="disc" id="pvDisc">GIẢM 30%</span><i class="bi bi-cup-hot"></i></div>
           <div class="vc-body">
             <div class="d-flex justify-content-between align-items-center">
               <span class="vc-shop" id="pvShop">Cửa hàng của bạn</span>
@@ -209,6 +216,7 @@
   // AI (FR-5.1): gọi server Node.js trên Vercel; khóa API không nằm ở trình duyệt (NFR-4).
   import { yeuCauVaiTro, hienNguoiDung, dichLoi, doiNgay, hienNgay, anToan } from '../../js/phien.js';
   import { layCuaHangCuaToi, layKhuDanCu, layNganhHang, taoVoucher, goiYVoucherBangAI } from '../../js/api-doi-tac.js';
+  import { taiAnhLen, xoaAnh } from '../../js/anh.js';
 
   const $ = (id) => document.getElementById(id);
   const UNITS = { percent: '%', fixed: 'đ', gift: 'món' };
@@ -239,6 +247,28 @@
   }
   document.querySelectorAll('input, select, textarea').forEach(el => el.addEventListener('input', () => { el.classList.remove('is-invalid'); updatePreview(); }));
   $('start').addEventListener('input', capNhatMinKetThuc);
+
+  // ---- Ảnh voucher: chọn ảnh thì xem trước ngay; ảnh chỉ được tải lên khi bấm Gửi duyệt ----
+  const KIEU_ANH = ['image/jpeg', 'image/png', 'image/webp'];
+  let anhChon = null, anhTam = null;
+  function datAnh(f) {
+    if (anhTam) URL.revokeObjectURL(anhTam);
+    anhChon = f; anhTam = f ? URL.createObjectURL(f) : null;
+    $('imgPrev').src = anhTam || '';
+    $('imgPrev').classList.toggle('d-none', !f);
+    $('imgEmpty').classList.toggle('d-none', !!f);
+    $('imgClear').classList.toggle('d-none', !f);
+    $('pvImg').classList.toggle('has-img', !!f);
+    $('pvImg').style.backgroundImage = f ? `url("${anhTam}")` : '';
+  }
+  $('imgInput').addEventListener('change', (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!KIEU_ANH.includes(f.type)) { CDD.toast('Chỉ nhận ảnh JPG, PNG hoặc WebP.'); return; }
+    if (f.size > 5 * 1024 * 1024) { CDD.toast('Ảnh lớn hơn 5MB. Vui lòng chọn ảnh nhỏ hơn.'); return; }
+    datAnh(f);
+  });
+  $('imgClear').addEventListener('click', () => datAnh(null));
 
   // ---- AI điền sẵn form (FR-5.1) ----
   const AI_NHAN = '<i class="bi bi-magic"></i>Tự động điền form';
@@ -319,10 +349,17 @@
     const v = kiemTra(); if (!v) return;
     const btn = $('submitBtn'); btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>Đang gửi...';
+    let anhUrl = null;
     try {
+      if (anhChon) {
+        try { anhUrl = await taiAnhLen(anhChon, 'voucher'); }
+        catch (loiAnh) { CDD.toast(loiAnh.message); btn.disabled = false; btn.innerHTML = '<i class="bi bi-send"></i>Gửi duyệt'; return; }
+        v.anh = anhUrl;
+      }
       await taoVoucher(v);
       location.href = 'voucher-list.html?tab=pending&created=1';
     } catch (err) {
+      if (anhUrl) xoaAnh(anhUrl);
       CDD.toast(dichLoi(err));
       btn.disabled = false; btn.innerHTML = '<i class="bi bi-send"></i>Gửi duyệt';
     }
