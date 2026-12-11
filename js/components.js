@@ -13,7 +13,7 @@ window.CDD = (function () {
   const isSaved = (id) => saved.has(id);
   // Chuỗi do người dùng nhập (tên voucher, tên quán, địa chỉ, điều kiện) phải qua esc() trước khi đưa vào innerHTML
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const imgSrc = (f) => IMG + (f || 'placeholder.svg');   // voucher chưa có ảnh thì dùng ảnh thay thế
+  const imgSrc = (f) => /^https?:\/\//.test(f || '') ? f : IMG + (f || 'placeholder.svg');   // ảnh tải lên là đường dẫn đầy đủ; chưa có ảnh thì dùng ảnh thay thế
   const stars = (n) => Array.from({ length: 5 }, (_, i) =>
     `<i class="bi ${i < Math.round(n) ? 'bi-star-fill' : 'bi-star'}"></i>`).join('');
 
